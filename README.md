@@ -10,9 +10,9 @@ npm test
 npm run build
 ```
 
-El sistema conserva inventario, lote, reserva, peso personalizado de Pidgeot e historial en localStorage. No requiere servidor ni cuenta. El respaldo JSON permite trasladar los datos entre navegadores. El historial conserva los últimos 500 movimientos. Las existencias son peso neto en gramos, los precios son MXN/kg.
+En Filamentos marca los colores que tienes. El filtro «Puedo imprimir» compara colores sin comprobar cantidades. Las existencias anteriores mayores a cero se convierten en «Sí tengo». El inventario, lote, reserva, peso personalizado de Pidgeot e historial se guardan en el navegador. Usa el respaldo JSON para trasladarlos a otro equipo.
 
-La calculadora suma centésimas de gramo por color antes de aplicar la reserva. Los rollos de 1 kg se redondean hacia arriba por SKU después de descontar disponibilidad. Registrar producción descuenta el total con reserva, con confirmación y solo si hay stock suficiente. El consumo de Pidgeot queda parcial hasta introducir el negro indicado por tu laminador. Los precios sin registrar se excluyen de los estimados.
+La calculadora admite varios modelos y cantidades. Suma el consumo por color antes de aplicar la reserva. Los rollos de 1 kg se redondean hacia arriba por referencia sin descontar existencias. Registrar producción conserva el inventario. El consumo de Pidgeot queda parcial hasta introducir el peso del negro indicado por tu laminador.
 
 ## GitHub Pages
 El workflow `.github/workflows/pages.yml` ejecuta las pruebas, compila y publica el sitio. Activar **Settings → Pages → Build and deployment → Source → GitHub Actions** si aún no está habilitado. GitHub Pages en repositorios privados requiere un plan compatible. El sitio publicado puede ser público incluso con repo privado; el inventario permanece en cada navegador. La ruta relativa de Vite y la navegación por hash funcionan bajo el subdirectorio del repositorio.
