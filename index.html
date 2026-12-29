@@ -1,1 +1,70 @@
-<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101012"><title>Pokéball Studio · Sistema de producción 3D</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101012">
+  <title>Pokéball Studio · Sistema de producción 3D</title>
+  <!-- Keep the first frame independent of the application bundle. -->
+  <style>
+    body {margin:0}
+    body:has(#curtain) {overflow:hidden}
+    #curtain {
+      --disc:clamp(136px,38vmin,320px);
+      --band:calc(var(--disc)*.265);
+      --ink:#1d1b1c;
+      position:fixed;inset:0;z-index:9999;overflow:hidden;
+      background:rgb(14 19 31 / 55%);transition:background .68s ease;
+    }
+    #curtain .lid,#curtain .base {
+      position:absolute;left:0;width:100%;
+      transition:transform .76s cubic-bezier(.72,0,.22,1);
+    }
+    #curtain .base {inset-block:50% 0;background:white}
+    #curtain .lid {
+      top:0;height:calc(50% + var(--band)/2);
+      background:linear-gradient(#e50914 calc(100% - var(--band)),var(--ink) 0)
+    }
+    #curtain .hub {
+      position:absolute;left:50%;bottom:calc(var(--band)/2);
+      transform:translate(-50%,50%);border-radius:50%;
+      width:var(--disc);aspect-ratio:1;background:var(--ink)
+    }
+    #curtain .hub::before,#curtain .hub::after {
+      content:"";position:absolute;inset:14.5%;border-radius:50%;background:white
+    }
+    #curtain .hub::after {
+      inset:19%;background:conic-gradient(transparent 14%,#ff7579 55%,#e50914 84%,transparent 84%);
+      mask:radial-gradient(closest-side,transparent 91%,black 92%);
+      animation:turn .85s linear infinite;transition:opacity .18s
+    }
+    @keyframes turn {to{transform:rotate(360deg)}}
+    #curtain.open {background:transparent;pointer-events:none}
+    #curtain.open .hub::after {opacity:0}
+    #curtain.open .lid {transform:translateY(calc(-100% - var(--disc)/2))}
+    #curtain.open .base {transform:translateY(100%)}
+    #curtain a {
+      position:absolute;bottom:9%;left:50%;transform:translateX(-50%);
+      font:600 16px system-ui;color:#252639;white-space:nowrap;
+      animation:offer-retry 0s 12s both
+    }
+    @keyframes offer-retry {from{visibility:hidden}to{visibility:visible}}
+    #curtain.open a {display:none}
+    @media(prefers-reduced-motion:reduce) {
+      #curtain .hub::after {animation:none}
+      #curtain.open {display:none}
+    }
+  </style>
+</head>
+<body>
+  <div id="curtain">
+    <div role="status" aria-label="Cargando Pokéball Studio">
+      <div class="base"></div>
+      <div class="lid"><div class="hub"></div></div>
+    </div>
+    <a href="" onclick="location.reload();return false">Volver a cargar</a>
+  </div>
+  <div id="root" inert></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

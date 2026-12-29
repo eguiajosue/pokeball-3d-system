@@ -1,0 +1,25 @@
+.skeleton {
+  --shade:color-mix(in srgb,var(--muted-foreground) 18%,var(--card));
+  background:linear-gradient(105deg,transparent 35%,#ffffff24 50%,transparent 65%) 100% 0/240% 100% var(--shade);
+  animation:sweep 1.55s linear infinite;
+}
+@keyframes sweep {to {background-position:-100% 0}}
+img.skeleton {color:transparent}
+.model-preview img.skeleton {aspect-ratio:4/3}
+.sample-dialog img {aspect-ratio:1}
+.filament-sample img.skeleton {background-color:#c9cdd6}
+.studio-photo.skeleton {background-color:#162035}
+.page-loading {min-height:90svh;padding-block:32px}
+.home .page-loading {padding:calc(var(--header-height) + 40px) var(--gutter)}
+.page-loading .skeleton {border-radius:8px}
+.load-title {width:min(65%,360px);height:40px}
+.load-line {height:16px;width:72%;margin-block:16px}
+.load-line:last-child {width:45%}
+.load-controls {height:48px;margin:32px 0 24px}
+.load-list {display:grid;gap:16px}
+.load-panel {padding:16px;background:var(--glass);border:1px solid var(--edge);border-radius:16px}
+.load-photo {aspect-ratio:1.25}
+.load-sample {width:80px;aspect-ratio:1}
+@media(prefers-reduced-motion:reduce) {
+  .skeleton {animation:none}
+}

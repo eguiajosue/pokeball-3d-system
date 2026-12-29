@@ -1,7 +1,8 @@
 import { FilamentSample } from "@/components/FilamentSample"
 import { defaults } from "@/lib/workshop"
 import studioImage from "./data/studio.webp"
-import { Planner } from "@/components/Planner"
+import { lazy, Suspense, useDeferredValue } from "react"
+import { LoadingImage, PageSkeleton } from "@/components/Loading"
 import { ModelDownload } from "@/components/ModelDownload"
 import { AppliedColors, ColorOptions, pairs } from "@/components/ColorOptions"
 import { planColors } from "@/lib/substitutions"
@@ -25,6 +26,10 @@ import {Label} from "@/components/ui/label"
 import {models as sourceModels,colors,loadImage,families,modelIds,colorIds} from "@/lib/catalog"
 import {missingFor,calculate,dexNo,format,grams,initialState,normalize,registerProduction,tierLabel,validateState,type State,type Model,type Color} from "@/lib/domain"
 
+const Planner = lazy(() => import("@/components/Planner")
+  .then(module => ({default:module.Planner}))
+  .catch(() => ({default: () => <div role="alert">No se pudo abrir el planificador. <Button onClick={()=>location.reload()}>Reintentar</Button></div>})))
+
 type Page="dashboard"|"catalog"|"inventory"|"calculator"|"planner"|"history"
 const nav=[{id:"dashboard",label:"Inicio",icon:LayoutDashboard},{id:"catalog",label:"Catálogo",icon:Grid2X2},{id:"inventory",label:"Filamentos",icon:Layers},{id:"calculator",label:"Calculadora",icon:Calculator},{id:"planner",label:"Placas y AMS",icon:Printer},{id:"history",label:"Historial",icon:History}] as const
 const pageInfo:Record<Page,[string,string]>={dashboard:["Panel de control","Planifica tu próxima impresión y controla tus materiales."],catalog:["Catálogo de Pokébolas","151 modelos de Kanto · Selecciona diseños para tu producción."],inventory:["Inventario de filamentos","Marca los colores que tienes para descubrir qué modelos puedes imprimir."],calculator:["Calculadora de producción","Combina modelos y calcula materiales, faltantes y rollos."],planner:["Planificación por placas","Distribuye el pedido entre máquinas y calcula la entrega según tus turnos."],history:["Historial de movimientos","Consulta los lotes registrados y sus consumos estimados."]}
@@ -36,9 +41,9 @@ function SelectBox({value,onChange,options,label,className=""}:{value:string;onC
 const external=(url:string,label:string)=> <a href={url} target="_blank" rel="noreferrer" className="shop-link">{label}<ArrowUpRight size={12}/></a>
 function ShopLinks({color:c}:{color:Color}){return <div className="shop-links">{external(c.url,"Bambu Lab USA · "+c.kind)}{external(c.bb||c.search,c.bb?"Best Buy USA":"Buscar en Best Buy USA")}</div>}
 function Photo({model,className=""}:{model:Model;className?:string}){
- const [src,setSrc]=useState<string>()
- useEffect(()=>{let active=true;setSrc(undefined);loadImage(model.n).then(v=>{if(active)setSrc(v)}).catch(()=>{});return()=>{active=false}},[model.n])
- return <img className={"model-image "+className} src={src} alt={"Pokébola de "+model.name} loading="lazy"/>
+ const [src,setSrc]=useState<string|null>()
+ useEffect(()=>{let active=true;setSrc(undefined);loadImage(model.n).then(v=>{if(active)setSrc(v)}).catch(()=>{if(active)setSrc(null)});return()=>{active=false}},[model.n])
+ return <LoadingImage className={"model-image "+className} failed={src===null} src={src??undefined} alt={"Pokébola de "+model.name} loading="lazy"/>
 }
 function ModelPreview({model}:{model:Model}) {
  const [open,setOpen]=useState(false)
@@ -81,6 +86,9 @@ function App(){
  const modelById=useMemo(()=>Object.fromEntries(models.map(m=>[m.n,m])),[models])
  const [blackWeight,setBlackWeight]=useState(state.pidgeotBlackCg?String(state.pidgeotBlackCg/100):"")
  const [page,setPage]=useState<Page>(pageFromHash)
+ const renderedPage=useDeferredValue(page)
+ const loadingPage=<PageSkeleton page={page} title={pageInfo[page][0]}/>
+ const [readingBackup,setReadingBackup]=useState(false)
  const [mobile,setMobile]=useState(false)
  const [detailId,setDetailId]=useState<number|null>(null)
  const detail:Model|null=detailId===null?null:modelById[detailId]
@@ -185,7 +193,7 @@ for(const m of selected){
 if(calc.incomplete)list.push(["Total parcial. Falta negro de Pidgeot."])
 download("lista-de-filamentos.csv","\ufeff"+list.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n"),"text/csv;charset=utf-8");toast.success("Lista de materiales exportada")}
  function exportBackup(){download("pokeball-studio-respaldo.json",JSON.stringify(state,null,2),"application/json");toast.success("Respaldo exportado")}
- async function importFile(file?:File){if(!file)return;try{const parsed=validateState(JSON.parse(await file.text()),modelIds,colorIds);setPendingImport(parsed);setBackup(false)}catch(e){toast.error(e instanceof Error?e.message:"Respaldo inválido")}finally{if(inputFile.current)inputFile.current.value=""}}
+ async function importFile(file?:File){if(!file)return;setReadingBackup(true);try{const parsed=validateState(JSON.parse(await file.text()),modelIds,colorIds);setPendingImport(parsed);setBackup(false)}catch(e){toast.error(e instanceof Error?e.message:"Respaldo inválido")}finally{setReadingBackup(false);if(inputFile.current)inputFile.current.value=""}}
  const navigation=nav.map(({id,label,icon:Icon})=>(
    <button key={id} className="studio-link" onClick={()=>go(id)} aria-current={page===id?"page":undefined}>
      <Icon size={18}/>{label}
@@ -230,12 +238,14 @@ download("lista-de-filamentos.csv","\ufeff"+list.map(row=>row.map(v=>'"'+String(
    </Dialog>
    {!saved&&<div role="alert" className="warning">Guardado local no disponible. Exporta un respaldo para conservar tus cambios.</div>}
    <motion.main key={page} className={home?"home":"main"} initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{duration:.18}}>
+   <Suspense fallback={loadingPage}>
+   {renderedPage!==page ? loadingPage : <>
    {!home&&<div className="page-heading">
      <div><h1>{pageInfo[page][0]}</h1><p>{pageInfo[page][1]}</p></div>
      {page==="catalog"&&calc.pieces>0&&<Button className="desktop-lot" variant="outline" onClick={()=>go("calculator")}><ShoppingCart size={17}/> Ver lote {calc.pieces>0&&"("+calc.pieces+")"}</Button>}{page==="calculator"&&calc.pieces>0&&<Button variant="outline" disabled={!calc.pieces} onClick={exportCSV}><ArrowDownToLine size={16}/> Exportar CSV</Button>}</div>}
    {page==="dashboard"&&<>
     <section className="studio-cover">
-      <img className="studio-photo" src={studioImage} alt="" fetchPriority="high"/>
+      <LoadingImage className="studio-photo" src={studioImage} alt="" fetchPriority="high"/>
       <div className="studio-intro">
         <div className="studio-kicker">Colección Kanto</div>
         <h1>Diseña tu <br/>próximo lote<span>.</span></h1>
@@ -359,6 +369,8 @@ download("lista-de-filamentos.csv","\ufeff"+list.map(row=>row.map(v=>'"'+String(
     <Card><CardHeader className="card-heading-row"><div><CardTitle className="card-title">Actividad reciente</CardTitle><CardDescription>Los consumos son estimaciones con reserva. El historial anterior se conserva.</CardDescription></div><Button variant="outline" onClick={exportBackup}><ArrowDownToLine size={16}/> Respaldo</Button></CardHeader><CardContent>{state.movements.length?state.movements.map(m=><details className="movement" key={m.id}><summary><div className="movement-icon">{m.pieces?<Printer size={18}/>:<Layers size={18}/>}</div><div><strong>{m.title}{m.pieces?" · "+m.pieces+" piezas":""}</strong><small>{new Date(m.date).toLocaleString("es-MX")} · {Object.keys(m.changes).length} colores</small></div><strong className={Object.values(m.changes).reduce((a,b)=>a+b,0)<0?"text-amber":"text-green"}>{Object.values(m.changes).reduce((a,b)=>a+b,0)>0?"+":""}{grams(Object.values(m.changes).reduce((a,b)=>a+b,0))}</strong><ChevronsUpDown size={16}/></summary><div className="movement-colors">{Object.entries(m.changes).map(([id,n])=><div key={id}><FilamentSample color={colors[id]}/><span>{colors[id].name}</span><strong>{n>0?"+":""}{grams(n)}</strong></div>)}</div></details>):<Empty icon={<History size={26}/>} title="Aún no hay movimientos" description="Registra una entrada de filamento o una producción para iniciar tu historial." action={<Button variant="outline" onClick={()=>go("inventory")}>Ir a inventario</Button>}/>}</CardContent></Card>
    </>}
    <footer className={home?"home-footer":""}>Pokéball Studio <span>·</span> Datos de modelos y consumo de <a href="https://www.n3dmelbourne.com/designs" target="_blank" rel="noreferrer">N3D Melbourne</a> <span>·</span> 28 dic 2026</footer>
+   </>}
+   </Suspense>
   </motion.main>
   {showBar&&<motion.div className="lot-bar" initial={{y:50}} animate={{y:0}}>
     <Button onClick={()=>go("calculator")}><ShoppingCart/> Ver lote ·
@@ -387,7 +399,7 @@ download("lista-de-filamentos.csv","\ufeff"+list.map(row=>row.map(v=>'"'+String(
 <Dialog open={quick} onOpenChange={setQuick}><DialogContent className="quick-dialog"><DialogHeader><DialogTitle>Añadir varios modelos</DialogTitle><DialogDescription>Selecciona las Pokébolas y ajusta las piezas. Puedes seguir buscando sin perder tu selección.</DialogDescription></DialogHeader><Input value={quickQuery} onChange={e=>setQuickQuery(e.target.value)} placeholder="Nombre o número" aria-label="Buscar para añadir"/><div className="quick-list">{models.filter(m=>normalize(m.name).includes(normalize(quickQuery))||m.n===Number(normalize(quickQuery))).sort((a,b)=>Number(!!draft[b.n])-Number(!!draft[a.n])).map(m=><div key={m.n} className={"quick-row "+(draft[m.n]?"chosen":"")}><button className="flex flex-1 gap-3 items-center text-left" aria-pressed={!!draft[m.n]} onClick={()=>setDraft(d=>({...d,[m.n]:d[m.n]?0:1}))}><Photo model={m}/><span className="flex-1">{m.name}<PokemonTypes number={m.n}/><small>{dexNo(m.n)} · {grams(m.cg)}</small></span>{draft[m.n]?<Check size={16}/>:<Plus size={16}/>}</button>{!!draft[m.n]&&<Qty label={m.name} value={draft[m.n]} onChange={q=>setDraft(d=>({...d,[m.n]:q}))}/>}</div>)}</div><div className="quick-footer"><strong>{Object.values(draft).reduce((a,b)=>a+b,0)} piezas · {grams(models.reduce((a,m)=>a+m.cg*(draft[m.n]||0),0))} base</strong><Button disabled={!Object.values(draft).some(Boolean)} onClick={()=>{const order={...state.order};for(const [id,q] of Object.entries(draft))if(q){order[id]=(order[id]||0)+q;if(order[id]>9999)return toast.error("Máximo 9999 piezas por modelo")}setState({...state,order});setQuick(false);go("calculator")}}>Añadir al lote</Button></div></DialogContent></Dialog>
 
  <Dialog open={!!confirm} onOpenChange={o=>{if(!o)setConfirm(null)}}><DialogContent><DialogHeader><DialogTitle>{confirm==="clear"?"Vaciar lote":"Registrar producción"}</DialogTitle><DialogDescription>{confirm==="clear"?"Se quitarán todos los modelos de la calculadora. Tu inventario permanece intacto.":`Se registrarán ${grams(calc.required)} de consumo estimado, incluida la reserva del ${state.reserve} %. El lote de ${calc.pieces} piezas se guardará sin cambiar tus colores.`}</DialogDescription></DialogHeader>{confirm==="production"&&<AppliedColors models={selected}/>}<DialogFooter><Button variant="outline" onClick={()=>setConfirm(null)}>Cancelar</Button><Button variant={confirm==="clear"?"destructive":"default"} onClick={()=>{if(confirm==="clear"){setState(s=>({...s,order:{}}));toast.success("Lote vaciado")}else{try{const next=registerProduction(state,models);setState(next);toast.success("Producción registrada")}catch(e){toast.error(e instanceof Error?e.message:"No se pudo registrar")}}setConfirm(null)}}>{confirm==="clear"?"Vaciar lote":"Confirmar consumo"}</Button></DialogFooter></DialogContent></Dialog>
- <Dialog open={backup} onOpenChange={setBackup}><DialogContent><DialogHeader><DialogTitle>Datos y respaldo</DialogTitle><DialogDescription>Inventario, lote e historial se guardan en este navegador. Exporta tus datos para restaurarlos en otro dispositivo.</DialogDescription></DialogHeader><Button variant="outline" onClick={exportBackup}><ArrowDownToLine size={17}/> Descargar respaldo JSON</Button><Button variant="outline" onClick={()=>inputFile.current?.click()}><Upload size={17}/> Importar respaldo JSON</Button></DialogContent></Dialog>
+ <Dialog open={backup} onOpenChange={setBackup}><DialogContent><DialogHeader><DialogTitle>Datos y respaldo</DialogTitle><DialogDescription>Inventario, lote e historial se guardan en este navegador. Exporta tus datos para restaurarlos en otro dispositivo.</DialogDescription></DialogHeader><Button variant="outline" onClick={exportBackup}><ArrowDownToLine size={17}/> Descargar respaldo JSON</Button><Button variant="outline" disabled={readingBackup} aria-busy={readingBackup} onClick={()=>inputFile.current?.click()}><Upload size={17}/> {readingBackup?"Leyendo respaldo…":"Importar respaldo JSON"}</Button></DialogContent></Dialog>
  <input ref={inputFile} type="file" accept=".json,application/json" hidden onChange={e=>void importFile(e.target.files?.[0])}/>
  <Dialog open={!!pendingImport} onOpenChange={o=>{if(!o)setPendingImport(null)}}><DialogContent><DialogHeader><DialogTitle>Restaurar respaldo</DialogTitle><DialogDescription>Esto reemplazará el inventario, el lote y el historial actuales con los datos del archivo. Puedes exportar primero un respaldo de tu estado actual.</DialogDescription></DialogHeader><Button variant="outline" onClick={exportBackup}>Exportar datos actuales</Button><DialogFooter><Button variant="outline" onClick={()=>setPendingImport(null)}>Cancelar</Button><Button onClick={()=>{if(pendingImport){setState(pendingImport);setPendingImport(null);toast.success("Respaldo restaurado")}}}>Restaurar</Button></DialogFooter></DialogContent></Dialog>
  </div></MotionConfig>

@@ -33,10 +33,11 @@ export function PlateProfile({model,save}:{model:Model;save:(p:Profile)=>void}){
       return {name:p.name,minutes:Number(p.minutes),yield:p.count,parts:p.parts,materials}
     })
     save({source:file.name,plates})
-    try{await saveFreeFile(model,file)}catch(e){toast.error(String(e))}
+    setBusy(true)
+    try{await saveFreeFile(model,file)}catch(e){toast.error(String(e))}finally{setBusy(false)}
     setDraft([])
   }
-  return <><label className="file-label">{busy?"Leyendo…":"Importar 3MF o G-code"}<input disabled={busy} type="file" accept=".3mf,.gcode" onChange={e=>{const f=e.target.files?.[0];if(f)void read(f);e.target.value=""}}/></label><ModelDownload model={model}/>
+  return <><label className="file-label" aria-busy={busy}>{busy?"Leyendo…":"Importar 3MF o G-code"}<input disabled={busy} type="file" accept=".3mf,.gcode" onChange={e=>{const f=e.target.files?.[0];if(f)void read(f);e.target.value=""}}/></label><ModelDownload model={model}/>
     <Dialog open={draft.length>0} onOpenChange={open=>{if(!open)setDraft([])}}><DialogContent className="profile-review"><DialogHeader>
     <DialogTitle>Placas de {model.name}</DialogTitle><DialogDescription>{file?.name} · Conserva las placas necesarias para fabricar un juego completo. Confirma los materiales y cuántos juegos de sus piezas aporta cada placa.</DialogDescription></DialogHeader>
     <form onSubmit={e=>{e.preventDefault();void confirm()}}>
@@ -51,5 +52,5 @@ export function PlateProfile({model,save}:{model:Model;save:(p:Profile)=>void}){
     <Button type="button" variant="outline" onClick={()=>edit(i,{materials:[...p.materials,{label:"Filamento",color:""}]})}>Añadir material</Button>
     {draft.length>1&&<Button type="button" variant="ghost" onClick={()=>setDraft(d=>d.filter((_,n)=>i!==n))}>Excluir placa</Button>}
     </fieldset>)}
-    <Button type="submit">Guardar placas del modelo</Button></form></DialogContent></Dialog></>
+    <Button type="submit" disabled={busy} aria-busy={busy}>{busy?"Guardando…":"Guardar placas del modelo"}</Button></form></DialogContent></Dialog></>
 }

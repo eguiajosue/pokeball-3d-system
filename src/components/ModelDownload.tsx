@@ -49,6 +49,7 @@ export async function saveFreeFile(model: Model, file: File): Promise<void> {
 }
 
 export function ModelDownload({ model }: { model: Model }) {
+  const [busy,setBusy] = useState(false)
   const [storedId, setStoredId] = useState<number>()
   const { n, tier } = model
   useEffect(() => {
@@ -77,7 +78,9 @@ export function ModelDownload({ model }: { model: Model }) {
   async function download() {
     const link = document.createElement("a")
     if (storedId === n) {
+      setBusy(true)
       const file: File | undefined = await accessFile("readonly", store => store.get(n)).catch(() => undefined)
+      setBusy(false)
       if (!file) {
         setStoredId(undefined)
         toast.error("No se encontró la copia local. Vuelve a importar el archivo.")
@@ -94,7 +97,7 @@ export function ModelDownload({ model }: { model: Model }) {
     link.click()
   }
 
-  return <Button type="button" variant="outline" onClick={download}>
-    <Download /> {storedId === n ? "Descargar copia local" : "Descargar archivo"}
+  return <Button type="button" variant="outline" disabled={busy} aria-busy={busy} onClick={download}>
+    <Download /> {busy ? "Preparando descarga…" : storedId === n ? "Descargar copia local" : "Descargar archivo"}
   </Button>
 }
