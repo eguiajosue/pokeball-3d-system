@@ -201,3 +201,29 @@
 .app .metric:nth-child(1) .metric-icon {color:var(--action-ink);background:color-mix(in srgb,var(--primary) 15%,var(--card))}
 .app .metric:nth-child(2) .metric-icon {color:var(--green);background:color-mix(in srgb,#18aa70 14%,var(--card))}
 .app .metric:nth-child(4) .metric-icon {color:var(--amber);background:color-mix(in srgb,#f7a51c 14%,var(--card))}
+
+.match-dialog {max-height:92dvh;overflow:auto}
+.match-list,.match-applied {display:grid;gap:9px}
+.match-option,.match-toolbar,.match-change,.match-sample {display:flex;align-items:center;gap:9px}
+.match-toolbar,.match-change {flex-wrap:wrap}
+.match-toolbar {margin-bottom:16px}
+.match-option,.match-applied {
+  padding:12px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  font-size:.9rem;
+}
+.match-option {cursor:pointer;min-height:56px}
+.match-option input {width:20px;height:20px;flex:none;accent-color:var(--primary)}
+.match-option:has(:checked),.match-applied {
+  background:color-mix(in srgb,var(--primary) 9%,var(--card));
+  border-color:color-mix(in srgb,var(--primary) 44%,var(--border));
+}
+.match-option small {display:block;margin-top:5px;color:var(--muted-foreground);font-size:.84rem}
+.match-sample {gap:6px;font-weight:600}
+.match-sample .swatch {width:18px;height:18px}
+.match-toolbar .match-applied {flex:1;min-width:min(100%,260px)}
+@media(max-width:480px){
+  .match-option .match-change {gap:5px}
+  .match-option .match-sample {font-size:.83rem}
+}
