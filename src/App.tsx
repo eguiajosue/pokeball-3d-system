@@ -1,13 +1,15 @@
+import { defaults } from "@/lib/workshop"
+import studioImage from "./data/studio.webp"
 import { Planner } from "@/components/Planner"
 import { ModelDownload } from "@/components/ModelDownload"
 import { AppliedColors, ColorOptions, pairs } from "@/components/ColorOptions"
 import { planColors } from "@/lib/substitutions"
 import { PokemonTypes, primaryTypeStyle } from "@/components/PokemonTypes"
 import {motion, MotionConfig} from "motion/react"
-import {Sun, Moon} from "lucide-react"
+import {Sun, Moon, Maximize2} from "lucide-react"
 import {Toaster} from "sonner"
 import {useEffect,useMemo,useRef,useState,type ReactNode} from "react"
-import {LayoutDashboard,Grid2X2,Layers,Calculator,History,Search,Plus,Minus,ArrowUpRight,ArrowRight,ArrowDownToLine,Upload,Package,Boxes,CircleDot,AlertTriangle,Check,Trash2,Settings2,ExternalLink,ChevronsUpDown,ShoppingCart,X,Menu,ChevronRight,Info,Database,Printer,SlidersHorizontal,CheckCircle2} from "lucide-react"
+import {LayoutDashboard,Grid2X2,Layers,Calculator,History,Search,Plus,Minus,ArrowUpRight,ArrowRight,ArrowDownToLine,Upload,Package,Boxes,AlertTriangle,Check,Trash2,Settings2,ExternalLink,ChevronsUpDown,ShoppingCart,X,Menu,ChevronRight,Info,Database,Printer,SlidersHorizontal,CheckCircle2} from "lucide-react"
 import {toast} from "sonner"
 import {Button} from "@/components/ui/button"
 import {Card,CardContent,CardHeader,CardTitle,CardDescription} from "@/components/ui/card"
@@ -38,6 +40,21 @@ function Photo({model,className=""}:{model:Model;className?:string}){
  useEffect(()=>{let active=true;setSrc(undefined);loadImage(model.n).then(v=>{if(active)setSrc(v)}).catch(()=>{});return()=>{active=false}},[model.n])
  return <img className={"model-image "+className} src={src} alt={"Pokébola de "+model.name} loading="lazy"/>
 }
+function ModelPreview({model}:{model:Model}) {
+ const [open,setOpen]=useState(false)
+ return <>
+   <button className="model-preview" aria-label={"Ampliar imagen de "+model.name} onClick={()=>setOpen(true)}>
+     <Photo model={model}/><Maximize2 size={20}/>
+   </button>
+   <Dialog open={open} onOpenChange={setOpen}>
+     <DialogContent className="full-photo" aria-describedby={undefined}>
+       <DialogTitle>{dexNo(model.n)} · {model.name}</DialogTitle>
+       <Photo model={model}/>
+     </DialogContent>
+   </Dialog>
+ </>
+}
+
 function Tier({model}:{model:Model}){return <Badge variant="outline" className={"tier "+(model.tier==="Free"?"free":model.tier==="Welcome"?"welcome":"paid")}>{tierLabel(model.tier)}</Badge>}
 function Metric({label,value,sub,icon,accent=false}:{label:string;value:ReactNode;sub:ReactNode;icon:ReactNode;accent?:boolean}){return <Card className="metric"><CardContent><div className="metric-top"><span>{label}</span><span className={"metric-icon "+(accent?"accent":"")}>{icon}</span></div><div className="metric-value">{value}</div><div className="muted small">{sub}</div></CardContent></Card>}
 function Empty({icon,title,description,action}:{icon:ReactNode;title:string;description:string;action?:ReactNode}){return <div className="empty"><span className="empty-icon">{icon}</span><h3>{title}</h3><p>{description}</p>{action}</div>}
@@ -149,7 +166,7 @@ const key=normalize(invQuery)
    familyFilter?"Familia de "+modelById[familyFilter[0]].name:"",
    sort==="name"?"Nombre A–Z":sort==="weight"?"Mayor consumo":""
  ].filter(Boolean)
- const showBar=calc.pieces>0&&page!=="calculator"&&page!=="planner"
+ const showBar=page!=="dashboard"&&calc.pieces>0&&page!=="calculator"&&page!=="planner"
  const blockers=<>
    {calc.missing>0&&<Button variant="outline" className="resolve" onClick={()=>setReview(true)}>
      <AlertTriangle/> Revisar {calc.missing} {calc.missing===1?"color faltante":"colores faltantes"} <ArrowRight/>
@@ -169,37 +186,102 @@ if(calc.incomplete)list.push(["Total parcial. Falta negro de Pidgeot."])
 download("lista-de-filamentos.csv","\ufeff"+list.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n"),"text/csv;charset=utf-8");toast.success("Lista de materiales exportada")}
  function exportBackup(){download("pokeball-studio-respaldo.json",JSON.stringify(state,null,2),"application/json");toast.success("Respaldo exportado")}
  async function importFile(file?:File){if(!file)return;try{const parsed=validateState(JSON.parse(await file.text()),modelIds,colorIds);setPendingImport(parsed);setBackup(false)}catch(e){toast.error(e instanceof Error?e.message:"Respaldo inválido")}finally{if(inputFile.current)inputFile.current.value=""}}
- const activeNav=nav.find(n=>n.id===page)!
+ const navigation=nav.map(({id,label,icon:Icon})=>(
+   <button key={id} className="studio-link" onClick={()=>go(id)} aria-current={page===id?"page":undefined}>
+     <Icon size={18}/>{label}
+     {id==="calculator"&&calc.pieces>0&&<span>{format(calc.pieces,0)}</span>}
+   </button>
+ ))
+ const machines=state.workshop?.machines??defaults.machines
+ const home=page==="dashboard"
+ const themeLabel=light?"Activar modo oscuro":"Activar modo claro"
+ const saveLabel=saved?"Guardado local":"Guardado no disponible"
  return <MotionConfig reducedMotion="user">
- <Toaster theme={light?"light":"dark"} richColors position="top-right" offset={78} mobileOffset={{top:70}}/>
- <div className={"app "+(showBar?"with-lot":"")}>
- <aside className={"sidebar "+(mobile?"mobile-open":"")}>
-  <button className="brand" onClick={()=>go("dashboard")}><span className="brand-icon"><span/></span><span><strong>Pokéball Studio</strong><small>PRODUCCIÓN 3D</small></span></button>
-  <div className="nav-label">ESPACIO DE TRABAJO</div>
-  <nav>{nav.map(n=><button key={n.id} className={"nav-item "+(page===n.id?"active":"")} onClick={()=>go(n.id)} aria-current={page===n.id?"page":undefined}><n.icon size={19}/><span>{n.label}</span>{n.id==="calculator"&&calc.pieces>0?<span className="nav-count">{format(calc.pieces,0)}</span>:page===n.id?<ChevronRight size={15}/>:null}</button>)}</nav>
-  <div className="side-bottom"><div className="side-collection"><div className="collection-icon"><CircleDot size={19}/></div><div><strong>Región Kanto</strong><small>Generación I · 151 diseños</small></div></div><Button variant="ghost" className="backup-btn" onClick={()=>setBackup(true)}><Database size={16}/> Datos y respaldo</Button><div className="storage"><span className={saved?"online":"offline"}/>{saved?"Guardado local":"Guardado no disponible"}</div><a href="https://www.n3dmelbourne.com/designs" target="_blank" rel="noreferrer" className="side-source">Diseños de N3D Melbourne <ExternalLink size={12}/></a></div>
- </aside>
- {mobile&&<button className="overlay" aria-label="Cerrar menú" onClick={()=>setMobile(false)}/>}
- <div className="workspace">
-  <header className="topbar"><div className="breadcrumbs"><Button className="hamburger" variant="ghost" size="icon" aria-label="Abrir menú" onClick={()=>setMobile(!mobile)}><Menu/></Button><span>Studio</span><ChevronRight size={14}/><strong>{activeNav.label}</strong></div><div className="top-actions"><Button variant="ghost" size="icon" aria-label={light?"Activar modo oscuro":"Activar modo claro"} title={light?"Modo oscuro":"Modo claro"} onClick={()=>setLight(!light)}>
-    <motion.span key={String(light)} initial={{rotate:-45,scale:.8}} animate={{rotate:0,scale:1}}>{light?<Moon/>:<Sun/>}</motion.span>
-  </Button><span className="local-status"><span className={saved?"online":"offline"}/>{saved?"Datos locales":"Sin guardado"}</span><Button variant="outline" aria-label="Agregar al lote" size="sm" onClick={()=>{setQuick(true);setDraft({});setQuickQuery("")}}><Plus size={16}/> <span>Agregar al lote</span></Button></div></header>
-  <motion.main key={page} className="main" initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{duration:.18}}>
-   <div className="page-heading"><div><h1>{pageInfo[page][0]}</h1><p>{pageInfo[page][1]}</p></div>{page==="dashboard"&&<Button onClick={()=>go(calc.pieces?"calculator":stocked?"catalog":"inventory")}>{calc.pieces?"Continuar lote":stocked?"Explorar catálogo":"Marcar mis colores"} <ArrowRight size={16}/></Button>}{page==="catalog"&&calc.pieces>0&&<Button className="desktop-lot" variant="outline" onClick={()=>go("calculator")}><ShoppingCart size={17}/> Ver lote {calc.pieces>0&&"("+calc.pieces+")"}</Button>}{page==="calculator"&&calc.pieces>0&&<Button variant="outline" disabled={!calc.pieces} onClick={exportCSV}><ArrowDownToLine size={16}/> Exportar CSV</Button>}</div>
+ <Toaster theme={light?"light":"dark"} richColors position="top-right" offset={88} mobileOffset={{top:72}}/>
+ <div className={"app "+(showBar?"with-lot":"")} data-page={page}>
+   <header className="studio-header">
+     <div className="studio-inner">
+       <button className="menu-toggle" aria-label="Abrir menú" aria-expanded={mobile} onClick={()=>setMobile(true)}><Menu/></button>
+       <button className="studio-brand" onClick={()=>go("dashboard")}>
+         <span className="brand-icon"><span/></span>Pokéball Studio
+       </button>
+       <nav aria-label="Principal">{navigation}</nav>
+       <div className="studio-tools">
+         <button title={themeLabel} aria-label={themeLabel} onClick={()=>setLight(!light)}>
+           <motion.span key={themeLabel} initial={{rotate:-45,scale:.8}} animate={{rotate:0,scale:1}}>
+             {light?<Moon size={20}/>:<Sun size={20}/>}
+           </motion.span>
+         </button>
+         <button aria-label="Datos y respaldo" title={"Datos y respaldo · "+saveLabel} onClick={()=>setBackup(true)}>
+           <Database size={18}/><span className={saved?"online":"offline"}/>
+         </button>
+         <button className="quick-add" aria-label="Agregar al lote" onClick={()=>{setQuick(true);setDraft({});setQuickQuery("")}}>
+           <Plus size={18}/> <span>Agregar al lote</span>
+         </button>
+       </div>
+     </div>
+   </header>
+   <Dialog open={mobile} onOpenChange={setMobile}>
+     <DialogContent className="studio-menu" aria-describedby={undefined}>
+       <DialogTitle>Pokéball Studio</DialogTitle>
+       <nav aria-label="Secciones">{navigation}</nav>
+       <small>{saveLabel}</small>
+     </DialogContent>
+   </Dialog>
+   {!saved&&<div role="alert" className="warning">Guardado local no disponible. Exporta un respaldo para conservar tus cambios.</div>}
+   <motion.main key={page} className={home?"home":"main"} initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{duration:.18}}>
+   {!home&&<div className="page-heading">
+     <div><h1>{pageInfo[page][0]}</h1><p>{pageInfo[page][1]}</p></div>
+     {page==="catalog"&&calc.pieces>0&&<Button className="desktop-lot" variant="outline" onClick={()=>go("calculator")}><ShoppingCart size={17}/> Ver lote {calc.pieces>0&&"("+calc.pieces+")"}</Button>}{page==="calculator"&&calc.pieces>0&&<Button variant="outline" disabled={!calc.pieces} onClick={exportCSV}><ArrowDownToLine size={16}/> Exportar CSV</Button>}</div>}
    {page==="dashboard"&&<>
-    <div className="metrics">
-     <Metric label="Catálogo" value="151" sub="14 gratuitos · 137 de pago" icon={<Grid2X2 size={18}/>}/>
-<Metric label="Colores disponibles" value={stocked+" / 47"} sub={ready.length+" modelos con todos sus colores"} icon={<Layers size={18}/>}/>
-     <Metric label="Lote actual" value={format(calc.pieces,0)} sub={selected.length+" modelos diferentes"} icon={<Printer size={18}/>} accent/>
-<Metric label="Colores por conseguir" value={calc.missing} sub="Para el lote actual" icon={<ShoppingCart size={18}/>}/>
-    </div>
+    <section className="studio-cover">
+      <img className="studio-photo" src={studioImage} alt="" fetchPriority="high"/>
+      <div className="studio-intro">
+        <div className="studio-kicker">Colección Kanto</div>
+        <h1>Diseña tu <br/>próximo lote<span>.</span></h1>
+        <p>Elige tus Pokébolas, calcula el filamento y organiza la impresión en tus máquinas.</p>
+        <div className="studio-actions">
+          <Button onClick={()=>go(calc.pieces?"calculator":"catalog")}>
+            {calc.pieces?"Continuar lote":"Explorar catálogo"} <ArrowRight/>
+          </Button>
+          <Button variant="outline" onClick={()=>go(calc.pieces?"catalog":"inventory")}>
+            {calc.pieces?<Grid2X2/>:<Layers/>}{calc.pieces?"Ver catálogo":"Mis filamentos"}
+          </Button>
+        </div>
+      </div>
+      <div className="studio-stats">
+        <button onClick={()=>go("catalog")}>
+          <Grid2X2/><span>Catálogo</span><strong>{sourceModels.length}</strong><small>{sourceModels.filter(m=>m.tier==="Free").length} modelos gratuitos</small>
+        </button>
+        <button onClick={()=>go("inventory")}>
+          <Layers/><span>Colores disponibles</span><strong>{stocked} <em>/ {colorIds.size}</em></strong><small>{ready.length} modelos con sus colores</small>
+        </button>
+        <button onClick={()=>go("calculator")}>
+          <Printer/><span>Lote actual</span><strong>{format(calc.pieces,0)}</strong><small>{selected.length} {selected.length===1?"modelo":"modelos diferentes"}</small>
+        </button>
+        <button onClick={()=>go("planner")}>
+          <Boxes/><span>Máquinas</span><strong>{machines.length}</strong><small>{machines.reduce((sum,m)=>sum+m.slots,0)} ranuras AMS</small>
+        </button>
+      </div>
+    </section>
+    <div className="main">
     <div className="dashboard-grid">
-     <Card className="featured"><CardContent><div className="feature-text"><Badge className="outline-badge" variant="outline">COLECCIÓN KANTO</Badge><h2>Diseña tu próximo lote.</h2><p>Consulta el material de cada Pokébola y convierte tus selecciones en una lista de compra.</p><Button onClick={()=>go("catalog")}>Explorar catálogo <ArrowRight size={16}/></Button></div><div className="feature-image"><Photo model={modelById[25]} /><span>#025 · Pikachu</span></div></CardContent></Card>
+     <Card><CardHeader className="card-heading-row"><div><CardTitle className="card-title">Lote en preparación</CardTitle><CardDescription>{calc.pieces?calc.pieces+" piezas · "+grams(calc.required)+" con reserva":"Todavía no tienes diseños en el lote."}</CardDescription></div><Button variant="ghost" size="sm" onClick={()=>go("calculator")}>Ver lote <ArrowRight size={15}/></Button></CardHeader><CardContent>{selected.length?selected.slice(0,4).map(m=><div className="mini-row" key={m.n}><Photo model={m}/><div><strong>{m.name}</strong><PokemonTypes number={m.n}/><small>{dexNo(m.n)} · {grams(m.cg)} por pieza</small></div><Badge variant="secondary">× {state.order[m.n]}</Badge></div>):<Empty icon={<Package size={26}/>} title="Sin modelos seleccionados" description="Agrega uno o varios diseños para empezar a calcular." action={<Button variant="outline" onClick={()=>{setQuick(true);setDraft({});setQuickQuery("")}}><Plus size={16}/> Añadir modelo</Button>}/>}</CardContent></Card>
      <Card className="overview"><CardHeader><CardTitle className="card-title">Estado del inventario</CardTitle><CardDescription>Disponibilidad de los 47 colores</CardDescription></CardHeader><CardContent><div className="availability"><span>{stocked}<small> / 47</small></span><Badge variant="outline" className="muted">{format(stocked/47*100,0)} %</Badge></div><Progress value={stocked/47*100}/>{ready.length>0&&<Button onClick={showReady}>Tengo todos los colores · {ready.length} <ArrowRight/></Button>}<Button variant={ready.length?"outline":"default"} onClick={()=>go("inventory")}>Marcar mis colores</Button><small className="muted">La coincidencia se calcula por color. Comprueba los gramos antes de imprimir.</small></CardContent></Card>
     </div>
-    <div className="dashboard-grid lower-grid">
-     <Card><CardHeader className="card-heading-row"><div><CardTitle className="card-title">Lote en preparación</CardTitle><CardDescription>{calc.pieces?calc.pieces+" piezas · "+grams(calc.required)+" con reserva":"Todavía no tienes diseños en el lote."}</CardDescription></div><Button variant="ghost" size="sm" onClick={()=>go("calculator")}>Ver lote <ArrowRight size={15}/></Button></CardHeader><CardContent>{selected.length?selected.slice(0,4).map(m=><div className="mini-row" key={m.n}><Photo model={m}/><div><strong>{m.name}</strong><PokemonTypes number={m.n}/><small>{dexNo(m.n)} · {grams(m.cg)} por pieza</small></div><Badge variant="secondary">× {state.order[m.n]}</Badge></div>):<Empty icon={<Package size={26}/>} title="Sin modelos seleccionados" description="Agrega uno o varios diseños para empezar a calcular." action={<Button variant="outline" onClick={()=>{setQuick(true);setDraft({});setQuickQuery("")}}><Plus size={16}/> Añadir modelo</Button>}/>}</CardContent></Card>
+    <div className="dashboard-grid">
+     <Card><CardHeader><CardTitle className="card-title">Material del lote</CardTitle>
+       <CardDescription>{calc.missing} colores por conseguir</CardDescription>
+     </CardHeader><CardContent>
+       <div className="collection-summary">
+         <div><span>Consumo base</span><strong>{grams(calc.base)}</strong></div>
+         <div><span>Con reserva del {state.reserve} %</span><strong>{grams(calc.required)}</strong></div>
+       </div>
+       <div className="inline-note"><Info size={16}/>{calc.incomplete?"Total parcial. Falta el gramaje de negro de Pidgeot.":"Comprueba los gramos disponibles antes de imprimir."}</div>
+       <Button variant="outline" className="full" onClick={()=>go("calculator")}>Ver calculadora <ArrowRight/></Button>
+     </CardContent></Card>
      <Card><CardHeader><CardTitle className="card-title">Colección completa</CardTitle><CardDescription>Una pieza de cada especie</CardDescription></CardHeader><CardContent><div className="collection-summary"><div><span>Consumo con 10 %</span><strong>{format(allCalc.required/100000)} kg</strong></div><div><span>Rollos sin stock previo</span><strong>{allCalc.grossRolls}</strong></div><div><span>Colores necesarios</span><strong>{allCalc.rows.length}</strong></div></div><div className="inline-note"><Info size={15}/> {state.pidgeotBlackCg?"El negro de Pidgeot usa tu peso personalizado.":"El consumo publicado de Pidgeot está incompleto."}</div><Button className="full" variant="outline" disabled={!availableModels.length} onClick={()=>setBulk(true)}>Añadir colección <Plus size={16}/></Button></CardContent></Card>
+    </div>
     </div>
    </>}
    {page==="catalog"&&<>
@@ -217,7 +299,7 @@ download("lista-de-filamentos.csv","\ufeff"+list.map(row=>row.map(v=>'"'+String(
       {filterLabels.map(t=><Badge variant="secondary" key={t}>{t}</Badge>)}
       <Button size="sm" variant="ghost" onClick={resetFilters}>Limpiar filtros <X/></Button>
     </div>}
-<div className="toolbar"><div className="flex flex-wrap gap-2">{[["all","Todos los colores"],["ready","Tengo todos los colores · "+ready.length],["one","Me falta un color"]].map(([v,t])=><Button key={v} size="sm" aria-pressed={availability===v} variant={availability===v?"default":"outline"} onClick={()=>setAvailability(v)}>{t}</Button>)}</div><Button variant="ghost" size="sm" onClick={()=>go("inventory")}>Mis colores · {stocked}/47 <ArrowRight/></Button></div>
+<div className="toolbar availability-filters"><div className="flex flex-wrap gap-2">{[["all","Todos"],["ready","Listos · "+ready.length],["one","Falta un color"]].map(([v,t])=><Button key={v} size="sm" aria-pressed={availability===v} variant={availability===v?"default":"outline"} onClick={()=>setAvailability(v)}>{t}</Button>)}</div><Button variant="ghost" size="sm" onClick={()=>go("inventory")}>Mis colores · {stocked}/47 <ArrowRight/></Button></div>
 <div className="result-line"><span aria-live="polite">{catalog.length} modelos</span>{colorOptions}
    <Button size="sm" variant="outline" onClick={()=>setBulk(true)}><Boxes/> Acciones de lote</Button>
  </div>
@@ -276,14 +358,13 @@ download("lista-de-filamentos.csv","\ufeff"+list.map(row=>row.map(v=>'"'+String(
     <div className="metrics three"><Metric label="Movimientos" value={state.movements.length} sub="Hasta 500 registros locales" icon={<History size={18}/>}/><Metric label="Unidades producidas" value={produced} sub="En los movimientos conservados" icon={<Printer size={18}/>}/><Metric label="Mis colores" value={stocked} sub="De 47 referencias" icon={<Layers/>}/></div>
     <Card><CardHeader className="card-heading-row"><div><CardTitle className="card-title">Actividad reciente</CardTitle><CardDescription>Los consumos son estimaciones con reserva. El historial anterior se conserva.</CardDescription></div><Button variant="outline" onClick={exportBackup}><ArrowDownToLine size={16}/> Respaldo</Button></CardHeader><CardContent>{state.movements.length?state.movements.map(m=><details className="movement" key={m.id}><summary><div className="movement-icon">{m.pieces?<Printer size={18}/>:<Layers size={18}/>}</div><div><strong>{m.title}{m.pieces?" · "+m.pieces+" piezas":""}</strong><small>{new Date(m.date).toLocaleString("es-MX")} · {Object.keys(m.changes).length} colores</small></div><strong className={Object.values(m.changes).reduce((a,b)=>a+b,0)<0?"text-amber":"text-green"}>{Object.values(m.changes).reduce((a,b)=>a+b,0)>0?"+":""}{grams(Object.values(m.changes).reduce((a,b)=>a+b,0))}</strong><ChevronsUpDown size={16}/></summary><div className="movement-colors">{Object.entries(m.changes).map(([id,n])=><div key={id}>{dot(colors[id])}<span>{colors[id].name}</span><strong>{n>0?"+":""}{grams(n)}</strong></div>)}</div></details>):<Empty icon={<History size={26}/>} title="Aún no hay movimientos" description="Registra una entrada de filamento o una producción para iniciar tu historial." action={<Button variant="outline" onClick={()=>go("inventory")}>Ir a inventario</Button>}/>}</CardContent></Card>
    </>}
-   <footer>Pokéball Studio <span>·</span> Datos de modelos y consumo de <a href="https://www.n3dmelbourne.com/designs" target="_blank" rel="noreferrer">N3D Melbourne</a> <span>·</span> 28 dic 2026</footer>
+   <footer className={home?"home-footer":""}>Pokéball Studio <span>·</span> Datos de modelos y consumo de <a href="https://www.n3dmelbourne.com/designs" target="_blank" rel="noreferrer">N3D Melbourne</a> <span>·</span> 28 dic 2026</footer>
   </motion.main>
   {showBar&&<motion.div className="lot-bar" initial={{y:50}} animate={{y:0}}>
     <Button onClick={()=>go("calculator")}><ShoppingCart/> Ver lote ·
       <motion.span key={calc.pieces} initial={{scale:.9}} animate={{scale:1}}>{calc.pieces} {calc.pieces===1?"pieza":"piezas"}</motion.span><ArrowRight/>
     </Button>
   </motion.div>}
- </div>
  <Dialog open={bulk} onOpenChange={setBulk}><DialogContent>
    <DialogHeader><DialogTitle>Acciones de lote</DialogTitle><DialogDescription>Se añadirá una pieza de cada modelo que aún falta en tu lote. Se incluye todo el catálogo, incluso si hay filtros activos.</DialogDescription></DialogHeader>
    <Button variant="outline" disabled={!freeModels.length} onClick={()=>fillOrder("free")}>Añadir gratuitos · {freeModels.length} modelos</Button>
@@ -297,7 +378,7 @@ download("lista-de-filamentos.csv","\ufeff"+list.map(row=>row.map(v=>'"'+String(
    {!calc.missing&&<p role="status">Tienes todos los colores.</p>}
    <Button onClick={()=>setReview(false)}>Volver al lote</Button>
  </DialogContent></Dialog>
- <Dialog open={!!detail} onOpenChange={o=>{if(!o)setDetailId(null)}}>{detail&&<DialogContent className="detail-dialog"><DialogHeader><DialogTitle>{detail.name} <span className="muted">{dexNo(detail.n)}</span></DialogTitle><DialogDescription>Ficha del modelo y consumo por unidad.</DialogDescription></DialogHeader><div className="detail-top"><Photo model={detail}/><div className="detail-info"><ModelDownload model={detail}/><PokemonTypes number={detail.n}/><Tier model={detail}/><h2>{grams(detail.cg)}</h2><p className="muted small">{Object.keys(detail.f).length} colores por pieza</p><a href={detail.url} target="_blank" rel="noreferrer" className="shop-link">Ver diseño en N3D <ExternalLink size={14}/></a>{detail.maker&&<a href={detail.maker} target="_blank" rel="noreferrer" className="shop-link">Abrir MakerWorld <ExternalLink size={14}/></a>}<Label>Cantidad para añadir</Label><Qty value={detailQty} onChange={setDetailQty} label={detail.name}/><Button onClick={()=>{add(detail,detailQty);setDetailId(null);go("calculator")}}><Plus size={16}/> Añadir al lote</Button></div></div>
+ <Dialog open={!!detail} onOpenChange={o=>{if(!o)setDetailId(null)}}>{detail&&<DialogContent className="detail-dialog"><DialogHeader><DialogTitle>{detail.name} <span className="muted">{dexNo(detail.n)}</span></DialogTitle><DialogDescription>Ficha del modelo y consumo por unidad.</DialogDescription></DialogHeader><div className="detail-top"><ModelPreview model={detail}/><div className="detail-info"><ModelDownload model={detail}/><PokemonTypes number={detail.n}/><Tier model={detail}/><h2>{grams(detail.cg)}</h2><p className="muted small">{Object.keys(detail.f).length} colores por pieza</p><a href={detail.url} target="_blank" rel="noreferrer" className="shop-link">Ver diseño en N3D <ExternalLink size={14}/></a>{detail.maker&&<a href={detail.maker} target="_blank" rel="noreferrer" className="shop-link">Abrir MakerWorld <ExternalLink size={14}/></a>}<Label>Cantidad para añadir</Label><Qty value={detailQty} onChange={setDetailQty} label={detail.name}/><Button onClick={()=>{add(detail,detailQty);setDetailId(null);go("calculator")}}><Plus size={16}/> Añadir al lote</Button></div></div>
   <AppliedColors models={[detail]}/>
   {detail.n===18&&<><div className="warning"><AlertTriangle size={17}/> N3D omite el peso del negro. {state.pidgeotBlackCg?"Se usa tu peso personalizado.":"Total parcial."}</div><div className="field"><Label htmlFor="blackWeight">Negro por pieza (g) según tu laminador</Label><div className="flex gap-2"><Input id="blackWeight" type="number" step=".01" min=".01" placeholder="Peso por confirmar" value={blackWeight} onChange={e=>setBlackWeight(e.target.value)}/><Button variant="outline" disabled={!Number.isFinite(Number(blackWeight))||Number(blackWeight)<.01||Number(blackWeight)>100000} onClick={()=>{const cg=Math.round(Number(blackWeight)*100);setState(s=>({...s,pidgeotBlackCg:cg}));toast.success("Peso personalizado guardado")}}>Guardar</Button></div></div></>}{detail.n===58&&<div className="warning"><AlertTriangle size={17}/> N3D indica acceso gratuito y también muestra un aviso de pago. Consulta MakerWorld.</div>}
   <div className="detail-family"><Label>Familia evolutiva</Label><div className="flex gap-2 flex-wrap">{(families.find(g=>g.includes(detail.n))||[detail.n]).map(n=><Button key={n} size="sm" variant={n===detail.n?"secondary":"outline"} onClick={()=>openModel(modelById[n])}>{modelById[n].name}</Button>)}</div><Button variant="ghost" size="sm" onClick={()=>{setAvailability("all");setFamilyFilter(families.find(g=>g.includes(detail.n))||[detail.n]);setCategory("all");setQuery("");setDetailId(null);go("catalog")}}>Ver familia en catálogo <ArrowRight size={14}/></Button></div>
