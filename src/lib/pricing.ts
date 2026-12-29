@@ -3,10 +3,11 @@ import type { Model, State } from "./domain.ts"
 import { defaults } from "./workshop.ts"
 
 const amount = z.number().min(0).max(1e9)
-const purchase = z.object({ paid: amount, grams: z.number().min(.01).max(1e6) })
+const currencyCode = z.enum(["MXN","USD"])
+const purchase = z.object({ currency:currencyCode.optional(), paid: amount, grams: z.number().min(.01).max(1e6) })
 export type Purchase = z.infer<typeof purchase>
 export const pricingSchema = z.object({
-  currency: z.enum(["MXN","USD"]),
+  currency: currencyCode,
   method: z.enum(["margin","markup"]),
   profit: z.number().min(0).max(1000),
   machine: amount, purchasePrice: amount.default(0), usefulHours: amount.default(0), watts: amount, electricity: amount,
@@ -28,8 +29,14 @@ export function machineRate(cfg:Pricing) {
   return cfg.machine || (cfg.usefulHours ? cfg.purchasePrice / cfg.usefulHours : 0)
 }
 
+export function rollAmount(paid:number, from:Pricing["currency"], to:Pricing["currency"], rate?:number) {
+  if(from===to || paid===0) return paid
+  if(!rate || rate<=0 || !Number.isFinite(rate)) return undefined
+  return to==="MXN" ? paid*rate : paid/rate
+}
+
 // Model weights are centigrams. Round only once, after all costs and profit.
-export function quote(model: Model, state: State) {
+export function quote(model: Model, state: State, rate?:number) {
   const cfg = state.pricing ?? defaultPricing
   const shop = state.workshop ?? defaults
   const missing: string[] = []
@@ -37,7 +44,10 @@ export function quote(model: Model, state: State) {
   const materials = Object.entries(unknownWeight ? {...model.f,"25":0} : model.f).map(([id,cg]) => {
     const roll = state.costs?.[id]
     if (!roll) missing.push(id)
-    return { id, cg, cost: roll && cg ? cg / 100 * roll.paid / roll.grams : undefined }
+    const paid=roll && rollAmount(roll.paid,roll.currency??cfg.currency,cfg.currency,rate)
+    return { id, cg, cost: roll && paid!=null && cg ? cg / 100 * paid / roll.grams : undefined,
+      needsRate: !!roll && paid==null }
+
   })
   const material = materials.reduce((total,item) => total + (item.cost ?? 0), 0)
   const reserve = cfg.includeReserve ? material * state.reserve / 100 : 0
@@ -49,9 +59,10 @@ export function quote(model: Model, state: State) {
   const electricity = hours * cfg.watts / 1000 * cfg.electricity
   const labor = shop.assembly / 60 * cfg.labor
   const cost = material + reserve + machine + electricity + labor + cfg.packaging
-  const price = missing.length || unknownWeight ? null :
+  const needsRate = materials.some(m=>m.needsRate)
+  const price = missing.length || needsRate || unknownWeight ? null :
     cfg.method === "margin" ? cost / (1 - cfg.profit / 100) : cost * (1 + cfg.profit / 100)
-  return { price, cost, materials, missing, unknownWeight, material, reserve, hours,
+  return { price, needsRate, cost, materials, missing, unknownWeight, material, reserve, hours,
     machine, electricity, labor, profile:!!profile, cfg }
 }
 
@@ -65,8 +76,9 @@ export function changeCurrency(state:State, mxnPerDollar?:number):State {
       throw Error("No se pudieron convertir los importes. Revisa el tipo de cambio y los costos.")
     return amount*factor
   }
+  // Older backups implicitly stored purchases in the previous working currency.
   const costs=Object.fromEntries(Object.entries(state.costs??{}).map(([id,roll])=>
-    [id,{...roll,paid:convert(roll.paid)}]))
+    [id,{...roll,currency:roll.currency??cfg.currency}]))
   return {...state,costs,pricing:{...cfg,currency,machine:convert(cfg.machine),purchasePrice:convert(cfg.purchasePrice),
     electricity:convert(cfg.electricity),labor:convert(cfg.labor),packaging:convert(cfg.packaging)}}
 }

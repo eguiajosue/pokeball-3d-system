@@ -3,7 +3,7 @@ import { DollarSign, Pencil, ArrowRight } from "lucide-react"
 import { toast } from "sonner"
 import { colors } from "@/lib/catalog"
 import { grams, format, type State, type Model } from "@/lib/domain"
-import { changeCurrency, defaultPricing, machineRate, pricingSchema, quote, type Pricing } from "@/lib/pricing"
+import { changeCurrency, defaultPricing, machineRate, pricingSchema, quote, rollAmount, type Pricing } from "@/lib/pricing"
 import { defaults } from "@/lib/workshop"
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger } from "./ui/dialog"
 import { Button } from "./ui/button"
@@ -53,7 +53,7 @@ export function ExchangeNote({exchange}:{exchange:Exchange}){
   const {fx,status,retry}=exchange
   return <small className="fx-note">
     {fx ? <>1 USD = {format(fx.rate,6)} MXN · Frankfurter · {fx.date}{status==="offline"?" · Última tasa guardada":""}</>
-      : status==="loading"?"Consultando tipo de cambio…":"Conversión a USD no disponible"}
+      : status==="loading"?"Consultando tipo de cambio…":"Tipo de cambio no disponible"}
     {status==="offline" && <button onClick={retry}>Reintentar</button>}
   </small>
 }
@@ -62,14 +62,23 @@ function Amount({value,currency,fx}:{value:number;currency:string;fx?:Rate}){
     {currency==="MXN" && fx && <small>≈ {money(value/fx.rate,"USD")}</small>}</span>
 }
 
-export function RollCost({id,state,setState}:{id:string}&Editor){
+export function RollCost({id,state,setState,exchange}:{id:string;exchange:Exchange}&Editor){
   const [open,setOpen]=useState(false)
   const roll=state.costs?.[id]
   const color=colors[id]
   const {currency}=state.pricing??defaultPricing
-  return <Dialog open={open} onOpenChange={setOpen}>
+  const [unit,setUnit]=useState(roll?.currency??currency)
+  const [paid,setPaid]=useState("")
+  const converted=rollAmount(Number(paid),unit,currency,exchange.fx?.rate)
+  return <Dialog open={open} onOpenChange={next=>{
+    if(next){
+      setUnit(roll?.currency??currency)
+      setPaid(roll ? String(roll.paid) : "")
+    }
+    setOpen(next)
+  }}>
     <DialogTrigger className="roll-cost" aria-label={"Precio de "+color.name}>
-      <span>{roll?money(roll.paid,currency)+" · "+format(roll.grams)+" g":"Agregar precio"}</span><Pencil size={14}/>
+      <span>{roll?money(roll.paid,roll.currency??currency)+" · "+format(roll.grams)+" g":"Agregar precio"}</span><Pencil size={14}/>
     </DialogTrigger>
     <DialogContent>
       <DialogTitle>{color.name} · {color.code}</DialogTitle>
@@ -77,12 +86,24 @@ export function RollCost({id,state,setState}:{id:string}&Editor){
       <form className="roll-form" onSubmit={e=>{
         e.preventDefault()
         const data=new FormData(e.currentTarget)
-        const purchase={paid:Number(data.get("paid")),grams:Number(data.get("grams"))}
+        const purchase={currency:unit,paid:Number(data.get("paid")),grams:Number(data.get("grams"))}
         setState(s=>({...s,costs:{...s.costs,[id]:purchase}}))
         setOpen(false)
         toast.success("Precio guardado")
       }}>
-        <label>Precio pagado ({currency})<Input name="paid" type="number" min="0" max="1000000000" required step="any" placeholder="0.00" defaultValue={roll?.paid}/></label>
+        <fieldset className="currency-choice">
+          <legend>Moneda de compra</legend>
+          {(["MXN","USD"] as const).map(code=><Button key={code} type="button"
+            variant={unit===code?"default":"outline"} aria-pressed={unit===code}
+            onClick={()=>setUnit(code)}>{code}</Button>)}
+        </fieldset>
+        <label>Precio pagado ({unit})<Input name="paid" type="number" min="0" max="1000000000" required step="any" placeholder="0.00" value={paid} onChange={e=>setPaid(e.target.value)}/></label>
+        {unit!==currency && <div className="conversion-info" aria-live="polite">
+          {paid!=="" && converted!=null && <strong>≈ {money(converted,currency)} por rollo</strong>}
+          {exchange.fx ? <p>La cotización usa el tipo de cambio vigente.</p> :
+            <p>Puedes guardar el precio. Para cotizar se necesita el tipo de cambio.</p>}
+          <ExchangeNote exchange={exchange}/>
+        </div>}
         <label>Peso neto (g)<Input name="grams" type="number" min=".01" max="1000000" required step="any" defaultValue={roll?.grams??1000}/></label>
         <Button type="submit">Guardar precio</Button>
         {roll && <Button type="button" variant="ghost" onClick={()=>{
@@ -96,15 +117,15 @@ export function RollCost({id,state,setState}:{id:string}&Editor){
 
 type QuoteProps={model:Model;state:State;exchange:Exchange}
 export function SaleBadge({model,state,exchange,open}:QuoteProps&{open:()=>void}){
-  const {price,missing,cfg}=quote(model,state)
+  const {price,missing,cfg,needsRate}=quote(model,state,exchange.fx?.rate)
   return <button className="sale-badge" onClick={open}>
     {missing.length>0 ? <><DollarSign className="missing-price" aria-hidden="true"/><span>{missing.length===1?"Falta 1 precio":"Faltan "+missing.length+" precios"}</span></>
-      :price===null?"Falta gramaje":<><small>Venta sugerida</small><Amount value={price} currency={cfg.currency} fx={exchange.fx}/></>}
+      :needsRate?"Falta tipo de cambio":price===null?"Falta gramaje":<><small>Venta sugerida</small><Amount value={price} currency={cfg.currency} fx={exchange.fx}/></>}
   </button>
 }
 
 export function SaleDetail({model,state,setState,exchange}:QuoteProps&Editor){
-  const q=quote(model,state)
+  const q=quote(model,state,exchange.fx?.rate)
   const {cfg}=q
   const rows:[string,number][]=[
     ["Filamento",q.material],["Reserva",q.reserve],["Máquina",q.machine],["Luz",q.electricity],
@@ -115,19 +136,20 @@ export function SaleDetail({model,state,setState,exchange}:QuoteProps&Editor){
       {q.price!==null && <Amount value={q.price} currency={cfg.currency} fx={exchange.fx}/>}
     </header>
     {q.missing.length>0 && <p>Agrega los precios que faltan para cotizar.</p>}
+    {q.needsRate && <p>Se necesita el tipo de cambio para cotizar.</p>}
     {q.unknownWeight && <p>Falta el peso del negro de Pidgeot.</p>}
     <details open={q.missing.length>0 || undefined}>
       <summary>Costos y precios de filamento</summary>
       {q.materials.map(({id,cg,cost})=><div className="cost-row" key={id}>
         <span>{colors[id].name} · {cg?grams(cg):"Sin peso"}{cost!=null && <small>{money(cost,cfg.currency)}</small>}</span>
-        <RollCost id={id} state={state} setState={setState}/>
+        <RollCost id={id} exchange={exchange} state={state} setState={setState}/>
       </div>)}
       {q.price!==null && <>
         {rows.map(([label,value])=>value!==0 && <div className="cost-row" key={label}><span>{label}</span>{money(value,cfg.currency)}</div>)}
         <p>{format(q.hours)} h de impresión · {q.profile?"Placas importadas":"Estimación por gramos/hora"} · {cfg.method==="margin"?"Margen":"Recargo"} {format(cfg.profit)} %</p>
       </>}
     </details>
-    {cfg.currency==="MXN"&&<ExchangeNote exchange={exchange}/>}
+    {(cfg.currency==="MXN" || q.materials.some(m=>state.costs?.[m.id]?.currency==="MXN"))&&<ExchangeNote exchange={exchange}/>}
   </section>
 }
 
@@ -162,7 +184,7 @@ export function PriceSettings({state,setState,exchange,inventory}:Editor&{exchan
           try{
             const changed=changeCurrency(state,exchange.fx?.rate)
             const hasAmounts=Object.keys(state.costs??{}).length || cfg.machine || cfg.purchasePrice || cfg.electricity || cfg.labor || cfg.packaging
-            if(hasAmounts && !window.confirm("¿Convertir todos los importes de "+currency+" a "+next+" con la tasa mostrada?"))return
+            if(hasAmounts && !window.confirm("¿Cambiar de "+currency+" a "+next+"? Se convertirán los gastos del taller. Cada rollo conservará su moneda de compra."))return
             setState(changed)
           }catch(e){toast.error((e as Error).message)}
         }}><option>MXN</option><option>USD</option></select></label>

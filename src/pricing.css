@@ -51,3 +51,9 @@
 }
 .depreciation summary {color:var(--action-ink);font-size:var(--label);font-weight:700;cursor:pointer}
 .depreciation .pricing-fields {margin-block:12px}
+.currency-choice {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.currency-choice legend {margin-bottom:8px;font-size:var(--label);font-weight:650}
+.currency-choice button {min-height:44px}
+.conversion-info {padding:12px;background:var(--secondary);border-radius:12px;font-size:var(--label)}
+.conversion-info p {margin:4px 0}
+.roll-form {max-height:60dvh;overflow:auto;padding:4px}
