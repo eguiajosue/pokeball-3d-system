@@ -1,3 +1,4 @@
+import { FilamentSample } from "./FilamentSample"
 import { useState } from "react"
 import { ArrowRight, Palette } from "lucide-react"
 import { colors } from "@/lib/catalog"
@@ -11,7 +12,7 @@ export const pairs = similarPairs(colors)
 
 function Sample({ id }: { id: string }) {
   return <span className="match-sample">
-    <span className="swatch" style={{ background: colors[id].hex }} />
+    <FilamentSample color={colors[id]}/>
     {colors[id].name}
   </span>
 }
