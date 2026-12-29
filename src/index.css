@@ -110,3 +110,94 @@
   .order-item>button:last-child {grid-column:3;grid-row:1;justify-self:end;width:44px}
   .top-actions button,.hamburger {min-width:44px}
 }
+
+/* Type colors identify designs. Filament swatches retain their actual color. */
+.pokemon-types {
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px;
+  margin-block:3px;
+}
+.pokemon-types > span {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:3px 7px;
+  border-radius:6px;
+  font-size:.78rem;
+  font-weight:650;
+  line-height:1.25;
+  background:color-mix(in srgb,var(--type-color) 18%,var(--card));
+  color:color-mix(in srgb,var(--type-color) 44%,white);
+}
+.pokemon-types > span::before {
+  content:"";
+  width:6px;
+  height:6px;
+  background:var(--type-color);
+  border-radius:50%;
+}
+[data-theme=light] .pokemon-types > span {
+  color:color-mix(in srgb,var(--type-color) 45%,black);
+}
+.model-card [data-slot=card-content] {
+  grid-template-rows:auto auto 1fr auto auto;
+  border-top:4px solid var(--type-color);
+  background:linear-gradient(color-mix(in srgb,var(--type-color) 10%,transparent),transparent 75%);
+}
+.model-card .pokemon-types {margin:0}
+.model-card:hover {border-color:var(--type-color)}
+.model-card .full {
+  background:color-mix(in srgb,var(--type-color) 16%,var(--card));
+  border-color:color-mix(in srgb,var(--type-color) 58%,var(--card));
+  color:var(--foreground);
+}
+.model-card .full:hover,.model-card .full[data-variant=secondary] {
+  background:color-mix(in srgb,var(--type-color) 33%,var(--card));
+  border-color:var(--type-color);
+}
+@media(max-width:480px){
+  .pokemon-types>span {padding:3px 5px;font-size:.75rem}
+  .model-card .pokemon-types>span::before {display:none}
+}
+
+/* Shared action and state colors */
+:root {
+  --primary:#5245cf;
+  --primary-foreground:white;
+  --action-ink:#c5c1ff;
+  --ring:#a79fff;
+  --danger-ink:#ffa39f;
+}
+:root[data-theme=light] {
+  --primary:#5144ca;
+  --primary-foreground:white;
+  --action-ink:#4435b6;
+  --ring:#5245cf;
+  --danger-ink:#b4212c;
+}
+.app .nav-item.active,.app .nav-item.active>svg:first-child,
+.app .filter-toggle[aria-pressed=true],.app .qty button,.app .lot-snapshot a,
+.app .toggle:not(.on),.app .top-actions button,.app .result-line button,
+.app .shop-link,.app .filament summary,.quick-row.chosen {
+  color:var(--action-ink);
+}
+.app .nav-item.active,.quick-row.chosen,.app .filter-toggle[aria-pressed=true],
+.app .toggle:not(.on),.app .top-actions button,.app .result-line button {
+  background:color-mix(in srgb,var(--primary) 14%,var(--card));
+  border-color:color-mix(in srgb,var(--primary) 40%,var(--border));
+}
+.app .qty button:hover,.app .top-actions button:hover,.app .toggle:not(.on):hover {
+  background:color-mix(in srgb,var(--primary) 25%,var(--card));
+}
+.app .resolve {
+  color:var(--amber);
+  background:color-mix(in srgb,#f7a51c 12%,var(--card));
+  border-color:color-mix(in srgb,#f7a51c 55%,var(--border));
+}
+.app .order-item>button:last-child {color:var(--danger-ink)}
+.app [data-action=production]:enabled {background:#097451;color:white}
+.app [data-action=production]:enabled:hover {background:#065c41}
+.app .metric:nth-child(1) .metric-icon {color:var(--action-ink);background:color-mix(in srgb,var(--primary) 15%,var(--card))}
+.app .metric:nth-child(2) .metric-icon {color:var(--green);background:color-mix(in srgb,#18aa70 14%,var(--card))}
+.app .metric:nth-child(4) .metric-icon {color:var(--amber);background:color-mix(in srgb,#f7a51c 14%,var(--card))}
