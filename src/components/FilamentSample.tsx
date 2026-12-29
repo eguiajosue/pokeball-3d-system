@@ -1,22 +1,38 @@
+import { useRef, useState, type ReactNode } from "react"
 import { LoadingImage } from "./Loading"
 import type { Color } from "@/lib/domain"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog"
 
-export function FilamentSample({ color, zoom = false }: { color: Color; zoom?: boolean }) {
+export function FilamentSample({ color, count, children }: {
+  color: Color
+  count?: number
+  children?: ReactNode
+}) {
+  const title = useRef<HTMLHeadingElement>(null)
+  const [expanded,setExpanded] = useState(false)
   const src = "./filaments/" + color.code + ".webp"
   const label = [color.name, color.series, color.code].join(" · ")
   const thumbnail = <span className="filament-sample" title={label}>
-    <LoadingImage src={src} alt={zoom ? "" : label} loading="lazy" decoding="async" />
+    <LoadingImage src={src} alt={children ? "" : label} loading="lazy" decoding="async" />
   </span>
-  if (!zoom) return thumbnail
-  return <Dialog>
-    <DialogTrigger className="sample-zoom" aria-label={"Ampliar muestra de " + label}>
+  if (!children) return thumbnail
+  return <Dialog onOpenChange={open=>{if(!open)setExpanded(false)}}>
+    <DialogTrigger className="color-cell sample-zoom" aria-label={"Ampliar muestra de " + label + " y ver Pokémon"}>
       {thumbnail}
+      <span><strong>{color.name}</strong><small>{color.es} · {color.series} · {color.code}</small>
+        <span className="sample-count">{count} Pokémon ›</span>
+      </span>
     </DialogTrigger>
-    <DialogContent className="sample-dialog">
-      <DialogTitle>{color.name}</DialogTitle>
-      <DialogDescription>{color.es} · Bambu Lab {color.series} · {color.code}</DialogDescription>
-      <LoadingImage src={src} alt={"Muestra de " + label}/>
+    <DialogContent className="sample-dialog" onOpenAutoFocus={event=>{event.preventDefault();title.current?.focus()}}>
+      <div className="sample-info">
+        <DialogTitle ref={title} tabIndex={-1} className="outline-none">{color.name}</DialogTitle>
+        <DialogDescription>{color.es} · Bambu Lab {color.series} · {color.code}</DialogDescription>
+        <button className="sample-photo" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}
+          aria-label={(expanded ? "Reducir" : "Ampliar") + " foto de " + color.name}>
+          <LoadingImage src={src} alt={"Muestra de " + label}/>
+        </button>
+      </div>
+      {children}
     </DialogContent>
   </Dialog>
 }

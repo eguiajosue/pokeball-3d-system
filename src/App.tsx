@@ -45,6 +45,37 @@ function Photo({model,className=""}:{model:Model;className?:string}){
  useEffect(()=>{let active=true;setSrc(undefined);loadImage(model.n).then(v=>{if(active)setSrc(v)}).catch(()=>{if(active)setSrc(null)});return()=>{active=false}},[model.n])
  return <LoadingImage className={"model-image "+className} failed={src===null} src={src??undefined} alt={"Pokébola de "+model.name} loading="lazy"/>
 }
+function FilamentModels({id, recipes, planned, openModel}: {
+  id: string
+  recipes: Model[]
+  planned: Record<number,Model>
+  openModel: (model: Model) => void
+}) {
+  const [query,setQuery] = useState("")
+  const term = normalize(query.trim().replace(/^#/,""))
+  const matches = recipes.filter(m => normalize(m.name).includes(term) || dexNo(m.n).slice(1).startsWith(term) || String(m.n).startsWith(term))
+  return <section className="filament-models">
+    <h3>Pokémon que usan este filamento <span>{recipes.length}</span></h3>
+    <p>Consumo por Pokébola según la receta original.</p>
+    {recipes.length > 6 && <Input type="search" placeholder="Buscar por nombre o número" aria-label="Buscar Pokémon por filamento"
+      value={query} onChange={event=>setQuery(event.target.value)}/>}
+    <div className="filament-list">
+      {matches.map(m => {
+        const replacement = planned[m.n].substitutions?.find(item=>item.from===id)
+        const cg = m.f[id]
+        return <button key={m.n} onClick={()=>openModel(m)}>
+          <Photo model={m}/>
+          <span><small>{dexNo(m.n)}</small><strong>{m.name}</strong>
+            {replacement && <small>Sustitución activa · {colors[replacement.target].name}</small>}
+          </span>
+          <span>{cg == null ? "Sin peso" : grams(cg)}</span>
+          <ChevronRight size={16} aria-hidden="true"/>
+        </button>
+      })}
+      {!matches.length && <p role="status">Sin coincidencias para este filamento.</p>}
+    </div>
+  </section>
+}
 function ModelPreview({model}:{model:Model}) {
  const [open,setOpen]=useState(false)
  return <>
@@ -82,6 +113,16 @@ function App(){
  const originals=useMemo(()=>sourceModels.map(m=>m.n===18&&state.pidgeotBlackCg?{...m,cg:m.cg+state.pidgeotBlackCg,f:{...m.f,"25":state.pidgeotBlackCg}}:m),[state.pidgeotBlackCg])
  const models=useMemo(() => planColors(originals, pairs, state.owned, state.enabledPairs ?? []),
    [originals, state.owned, state.enabledPairs])
+ const recipesByColor=useMemo(()=>{
+   const byColor:Record<string,Model[]>={}
+   for(const recipe of originals){
+     const ids=new Set(Object.keys(recipe.f))
+     // Pidgeot still needs black when its weight hasn't been entered.
+     if(recipe.n===18)ids.add("25")
+     for(const id of ids)(byColor[id]??=[]).push(recipe)
+   }
+   return byColor
+ },[originals])
  const colorOptions=<ColorOptions state={state} onChange={enabledPairs=>setState(s=>({...s,enabledPairs}))}/>
  const modelById=useMemo(()=>Object.fromEntries(models.map(m=>[m.n,m])),[models])
  const [blackWeight,setBlackWeight]=useState(state.pidgeotBlackCg?String(state.pidgeotBlackCg/100):"")
@@ -319,7 +360,9 @@ download("lista-de-filamentos.csv","\ufeff"+list.map(row=>row.map(v=>'"'+String(
 <div className="toolbar"><strong>{stocked} de 47 colores marcados</strong>{colorOptions}{ready.length>0&&<Button onClick={showReady}>Tengo todos los colores · {ready.length} <ArrowRight/></Button>}</div>
 <Card><CardHeader><CardTitle>Mis colores</CardTitle><CardDescription>Los cambios se guardan automáticamente. En Bambu Lab revisa si el producto incluye bobina o es una recarga de 1 kg.</CardDescription></CardHeader><CardContent>
      <div className="toolbar inventory-toolbar"><div className="search"><Search size={17}/><Input value={invQuery} onChange={e=>setInvQuery(e.target.value)} placeholder="Color, nombre o código" aria-label="Buscar filamento"/></div><div className="filters"><SelectBox value={invSeries} onChange={setInvSeries} label="Serie" options={[["all","Todas las series"],["PLA Matte","PLA Matte"],["PLA Basic","PLA Basic"]]}/><SelectBox value={invStatus} onChange={setInvStatus} label="Existencias" options={[["all","Todos los estados"],["in","Sí tengo"],["empty","No tengo"]]}/></div></div>
-<div className="filaments">{inventory.map(([id,c])=><div className="filament" key={id}><div className="color-cell"><FilamentSample color={c} zoom/><div><strong>{c.name}</strong><small>{c.es} · {c.series} · {c.code}</small></div></div>{control(id)}<details><summary>Dónde comprar</summary><ShopLinks color={c}/></details></div>)}</div>
+<div className="filaments">{inventory.map(([id,c])=><div className="filament" key={id}><FilamentSample color={c} count={recipesByColor[id].length}>
+  <FilamentModels id={id} recipes={recipesByColor[id]} planned={modelById} openModel={openModel}/>
+</FilamentSample>{control(id)}<details><summary>Dónde comprar</summary><ShopLinks color={c}/></details></div>)}</div>
      {!inventory.length&&<Empty icon={<Search size={25}/>} title="Sin coincidencias" description="Cambia los filtros de inventario."/>}
     </CardContent></Card>
    </>}

@@ -6,7 +6,7 @@
 @keyframes sweep {to {background-position:-100% 0}}
 img.skeleton {color:transparent}
 .model-preview img.skeleton {aspect-ratio:4/3}
-.sample-dialog img {aspect-ratio:1}
+.sample-info img {aspect-ratio:1}
 .filament-sample img.skeleton {background-color:#c9cdd6}
 .studio-photo.skeleton {background-color:#162035}
 .page-loading {min-height:90svh;padding-block:32px}
