@@ -8,6 +8,8 @@ import type { Model, State } from "@/lib/domain"
 import { afterWork,defaults,estimatedPlates,newMachine,setSlot,shiftsFrom,slotName,stockedColors,type Workshop } from "@/lib/workshop"
 import { schedule } from "@/lib/scheduler"
 
+const spoolLabel=(w:Workshop)=>(id:string)=>{const s=w.spools.find(s=>s.id===id);return s?colors[s.color].name+" · "+id:id}
+
 function localNow(){
   const d=new Date()
   return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)
@@ -47,7 +49,8 @@ export function Planner({state,originals,change,editOrder}:{state:State;original
   const delivery=qty&&!result.pending.length?afterWork(shifts,result.finish,qty*w.assembly):undefined
   const when=(minute:number)=>new Date(startMs+minute*60000).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"})
   const duration=(minutes:number)=>Math.floor(minutes/60)+" h "+(minutes%60)+" min"
-  const spoolName=(id:string)=>{const s=w.spools.find(s=>s.id===id);return s?colors[s.color].name+" · "+id:id}
+
+  const spoolName=spoolLabel(w)
   const patch=(data:Partial<Workshop>)=>change({...w,...data})
   const lastPage=Math.max(0,Math.ceil(result.jobs.length/50)-1)
   const current=Math.min(page,lastPage)
@@ -70,6 +73,20 @@ export function Planner({state,originals,change,editOrder}:{state:State;original
       <td>{j.loads.map(l=><small key={l.slot}>{slotName(l.slot)} · {spoolName(l.spool)} · {l.grams} g {l.changed?"· cargar":""}</small>)}</td></tr>)}</tbody></table></div>
       {lastPage>0&&<div><Button disabled={!current} onClick={()=>setPage(current-1)}>Anterior</Button> {current+1} / {lastPage+1} <Button disabled={current===lastPage} onClick={()=>setPage(current+1)}>Siguiente</Button></div>}</>}
       </section></>}
+    <WorkshopSettings tab={tab} w={w} change={change}/>
+    {tab==="Rollos"&&<section><h2>Rollos físicos</h2><p>Registra cada bobina por separado. Dos máquinas que imprimen al mismo tiempo necesitan rollos distintos.</p>
+      <form className="plan-fields" onSubmit={e=>{e.preventDefault();let n=1;while(w.spools.some(s=>s.id==="R"+n))n++;patch({spools:[...w.spools,{id:"R"+n,color,grams:Number(weight)}]})}}>
+      <label>Filamento<select value={color} onChange={e=>setColor(e.target.value)}>{Object.entries(colors).map(([k,c])=><option value={k} key={k}>{c.name} · {c.series}</option>)}</select></label>
+      <label>Gramos disponibles<input type="number" min=".01" max="1000000" step=".01" required value={weight} onChange={e=>setWeight(e.target.value)}/></label><Button>Añadir rollo</Button></form>
+      {w.spools.map(s=><div className="plan-model" key={s.id}><strong>{spoolName(s.id)}</strong><NumberField label="Peso actual (g)" step={.01} value={s.grams} onChange={grams=>patch({spools:w.spools.map(r=>r.id===s.id?{...r,grams}:r)})}/><small>Restante previsto {result.remaining[s.id]} g</small><Button variant="ghost" onClick={()=>patch({spools:w.spools.filter(r=>r.id!==s.id),machines:w.machines.map(m=>({...m,loaded:m.loaded.map(id=>id===s.id?"":id)}))})}>Quitar rollo</Button></div>)}</section>}
+  </div>
+}
+
+
+export function WorkshopSettings({tab,w,change}:{tab:string;w:Workshop;change:(w:Workshop)=>void}){
+  const patch=(data:Partial<Workshop>)=>change({...w,...data})
+  const spoolName=spoolLabel(w)
+  return <>
     {tab==="Máquinas y AMS"&&<section><header><h2>Máquinas registradas</h2><Button onClick={()=>{let n=1;while(w.machines.some(m=>m.id==="p2s-"+n))n++;patch({machines:[...w.machines,newMachine(n)]})}}>Añadir máquina</Button></header>
       {w.machines.map(m=>{
         const update=(data:Partial<typeof m>)=>patch({machines:w.machines.map(old=>old.id===m.id?{...m,...data}:old)})
@@ -80,11 +97,6 @@ export function Planner({state,originals,change,editOrder}:{state:State;original
         {Array.from({length:m.slots},(_,i)=><label key={i}>AMS {slotName(i+1)}<select value={m.loaded[i]??""} onChange={e=>patch({machines:setSlot(w.machines,m.id,i,e.target.value)})}><option value="">Vacía</option>{w.spools.map(s=><option key={s.id} value={s.id}>{spoolName(s.id)}</option>)}</select></label>)}</div>
         <Button variant="ghost" onClick={()=>patch({machines:w.machines.filter(p=>p.id!==m.id)})}>Quitar máquina</Button></details>
       })}</section>}
-    {tab==="Rollos"&&<section><h2>Rollos físicos</h2><p>Registra cada bobina por separado. Dos máquinas que imprimen al mismo tiempo necesitan rollos distintos.</p>
-      <form className="plan-fields" onSubmit={e=>{e.preventDefault();let n=1;while(w.spools.some(s=>s.id==="R"+n))n++;patch({spools:[...w.spools,{id:"R"+n,color,grams:Number(weight)}]})}}>
-      <label>Filamento<select value={color} onChange={e=>setColor(e.target.value)}>{Object.entries(colors).map(([k,c])=><option value={k} key={k}>{c.name} · {c.series}</option>)}</select></label>
-      <label>Gramos disponibles<input type="number" min=".01" max="1000000" step=".01" required value={weight} onChange={e=>setWeight(e.target.value)}/></label><Button>Añadir rollo</Button></form>
-      {w.spools.map(s=><div className="plan-model" key={s.id}><strong>{spoolName(s.id)}</strong><NumberField label="Peso actual (g)" step={.01} value={s.grams} onChange={grams=>patch({spools:w.spools.map(r=>r.id===s.id?{...r,grams}:r)})}/><small>Restante previsto {result.remaining[s.id]} g</small><Button variant="ghost" onClick={()=>patch({spools:w.spools.filter(r=>r.id!==s.id),machines:w.machines.map(m=>({...m,loaded:m.loaded.map(id=>id===s.id?"":id)}))})}>Quitar rollo</Button></div>)}</section>}
     {tab==="Calendario"&&<section><h2>Jornada y cotización</h2><div className="plan-fields">
       <NumberField label="Apertura (hora local)" max={w.closing-1} value={w.opening} onChange={opening=>patch({opening})}/>
       <NumberField label="Cierre (hora local)" min={w.opening+1} max={24} value={w.closing} onChange={closing=>patch({closing})}/>
@@ -93,5 +105,5 @@ export function Planner({state,originals,change,editOrder}:{state:State;original
       <NumberField label="Tasa estimada (g/h)" min={.1} step={.1} value={w.rate} onChange={rate=>patch({rate})}/></div>
       <div className="plan-tabs">{["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"].map((d,i)=><Button key={d} aria-pressed={w.days.includes(i)} disabled={w.days.length===1&&w.days[0]===i} variant={w.days.includes(i)?"default":"outline"} onClick={()=>patch({days:w.days.includes(i)?w.days.filter(day=>day!==i):[...w.days,i]})}>{d}</Button>)}</div>
       <p>Una persona prepara las placas durante la jornada. Las máquinas pueden seguir imprimiendo después del cierre.</p></section>}
-  </div>
+  </>
 }

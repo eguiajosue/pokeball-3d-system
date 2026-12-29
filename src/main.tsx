@@ -4,6 +4,7 @@ import App from "./App"
 import "./index.css"
 import "./studio.css"
 import "./loading.css"
+import "./pricing.css"
 
 const root = document.getElementById("root")!
 

@@ -1,3 +1,4 @@
+import { readCosts, pricingSchema, type Pricing, type Purchase } from "./pricing.ts"
 import { readWorkshop, type Workshop } from "./workshop.ts"
 import type { Replacement } from "./substitutions.ts"
 export type Model = {n:number;name:string;url:string;cg:number;f:Record<string,number>;tier:"Free"|"Round"|"Welcome";maker?:string;substitutions?:Replacement[]}
@@ -10,7 +11,7 @@ export const format=(n:number,digits=2)=>new Intl.NumberFormat("es-MX",{maximumF
 export const grams=(cg:number)=>format(cg/100)+" g"
 export type Owned=Record<string,boolean>
 export type Movement={id:string;date:string;title:string;changes:Record<string,number>;pieces?:number}
-export type State={version:2;workshop?:Workshop;enabledPairs?:string[];owned:Owned;order:Order;reserve:number;movements:Movement[];pidgeotBlackCg?:number}
+export type State={version:2;pricing?:Pricing;costs?:Record<string,Purchase>;workshop?:Workshop;enabledPairs?:string[];owned:Owned;order:Order;reserve:number;movements:Movement[];pidgeotBlackCg?:number}
 export const initialState:State={version:2,owned:{},order:{},reserve:10,movements:[]}
 export const missingFor=(m:Model,owned:Owned)=>Object.keys(m.n===18?{...m.f,"25":0}:m.f).filter(id=>!owned[id])
 export const tierLabel=(t:Model["tier"])=>t==="Free"?"Gratis":t==="Welcome"?"Suscripción":"De pago"
@@ -58,5 +59,7 @@ export function validateState(raw:unknown,modelIds:Set<string>,colorIds:Set<stri
  if (s.enabledPairs !== undefined && (!Array.isArray(s.enabledPairs) ||
      s.enabledPairs.some(key => typeof key !== "string" || !/^\d+-\d+$/.test(key) ||
        !key.split("-").every(id => colorIds.has(id))))) throw Error("Sustituciones inválidas")
- return {version:2,workshop:readWorkshop(input.workshop,modelIds,colorIds),enabledPairs:s.enabledPairs,owned,order:s.order,reserve:s.reserve,movements:s.movements,pidgeotBlackCg:s.pidgeotBlackCg}
+ const pricing=pricingSchema.optional().safeParse(input.pricing)
+ if(!pricing.success)throw Error("Configuración de precios inválida")
+ return {version:2,pricing:pricing.data,costs:readCosts(input.costs,colorIds),workshop:readWorkshop(input.workshop,modelIds,colorIds),enabledPairs:s.enabledPairs,owned,order:s.order,reserve:s.reserve,movements:s.movements,pidgeotBlackCg:s.pidgeotBlackCg}
 }
