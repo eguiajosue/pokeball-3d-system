@@ -1,3 +1,5 @@
+import { Planner } from "@/components/Planner"
+import { ModelDownload } from "@/components/ModelDownload"
 import { AppliedColors, ColorOptions, pairs } from "@/components/ColorOptions"
 import { planColors } from "@/lib/substitutions"
 import { PokemonTypes, primaryTypeStyle } from "@/components/PokemonTypes"
@@ -20,9 +22,9 @@ import {Label} from "@/components/ui/label"
 import {models as sourceModels,colors,loadImage,families,modelIds,colorIds} from "@/lib/catalog"
 import {missingFor,calculate,dexNo,format,grams,initialState,normalize,registerProduction,tierLabel,validateState,type State,type Model,type Color} from "@/lib/domain"
 
-type Page="dashboard"|"catalog"|"inventory"|"calculator"|"history"
-const nav=[{id:"dashboard",label:"Inicio",icon:LayoutDashboard},{id:"catalog",label:"Catálogo",icon:Grid2X2},{id:"inventory",label:"Filamentos",icon:Layers},{id:"calculator",label:"Calculadora",icon:Calculator},{id:"history",label:"Historial",icon:History}] as const
-const pageInfo:Record<Page,[string,string]>={dashboard:["Panel de control","Planifica tu próxima impresión y controla tus materiales."],catalog:["Catálogo de Pokébolas","151 modelos de Kanto · Selecciona diseños para tu producción."],inventory:["Inventario de filamentos","Marca los colores que tienes para descubrir qué modelos puedes imprimir."],calculator:["Calculadora de producción","Combina modelos y calcula materiales, faltantes y rollos."],history:["Historial de movimientos","Consulta los lotes registrados y sus consumos estimados."]}
+type Page="dashboard"|"catalog"|"inventory"|"calculator"|"planner"|"history"
+const nav=[{id:"dashboard",label:"Inicio",icon:LayoutDashboard},{id:"catalog",label:"Catálogo",icon:Grid2X2},{id:"inventory",label:"Filamentos",icon:Layers},{id:"calculator",label:"Calculadora",icon:Calculator},{id:"planner",label:"Placas y AMS",icon:Printer},{id:"history",label:"Historial",icon:History}] as const
+const pageInfo:Record<Page,[string,string]>={dashboard:["Panel de control","Planifica tu próxima impresión y controla tus materiales."],catalog:["Catálogo de Pokébolas","151 modelos de Kanto · Selecciona diseños para tu producción."],inventory:["Inventario de filamentos","Marca los colores que tienes para descubrir qué modelos puedes imprimir."],calculator:["Calculadora de producción","Combina modelos y calcula materiales, faltantes y rollos."],planner:["Planificación por placas","Distribuye el pedido entre máquinas y calcula la entrega según tus turnos."],history:["Historial de movimientos","Consulta los lotes registrados y sus consumos estimados."]}
 const storageKey="pokeball-studio-v2"
 function loadState():State {try{const s=localStorage.getItem(storageKey)??localStorage.getItem("pokeball-studio-v1");return s?validateState(JSON.parse(s),modelIds,colorIds):initialState}catch{return initialState}}
 function pageFromHash():Page{const p=location.hash.replace(/^#\/?/,"");return nav.some(n=>n.id===p)?p as Page:"dashboard"}
@@ -147,7 +149,7 @@ const key=normalize(invQuery)
    familyFilter?"Familia de "+modelById[familyFilter[0]].name:"",
    sort==="name"?"Nombre A–Z":sort==="weight"?"Mayor consumo":""
  ].filter(Boolean)
- const showBar=calc.pieces>0&&page!=="calculator"
+ const showBar=calc.pieces>0&&page!=="calculator"&&page!=="planner"
  const blockers=<>
    {calc.missing>0&&<Button variant="outline" className="resolve" onClick={()=>setReview(true)}>
      <AlertTriangle/> Revisar {calc.missing} {calc.missing===1?"color faltante":"colores faltantes"} <ArrowRight/>
@@ -235,7 +237,7 @@ download("lista-de-filamentos.csv","\ufeff"+list.map(row=>row.map(v=>'"'+String(
       <Button variant="outline" onClick={()=>go("catalog")}>Explorar catálogo</Button>
       <Button variant="ghost" onClick={()=>setBulk(true)}>Colección completa</Button>
     </div>}/></Card>:<>
-    <div className="match-toolbar">{colorOptions}<AppliedColors models={selected}/></div>
+    <div className="match-toolbar"><Button onClick={()=>go("planner")}><Printer/> Planificar placas</Button>{colorOptions}<AppliedColors models={selected}/></div>
     <section className="lot-snapshot">
       <div aria-live="polite"><strong>{calc.pieces} {calc.pieces===1?"pieza":"piezas"}</strong>
        <strong>{grams(calc.required)} {calc.incomplete?"parciales":"con reserva"}</strong></div>
@@ -269,6 +271,7 @@ download("lista-de-filamentos.csv","\ufeff"+list.map(row=>row.map(v=>'"'+String(
      </div>
     </div></>}
    </>}
+   {page==="planner"&&<Planner state={state} originals={originals} change={workshop=>setState(s=>({...s,workshop}))} editOrder={()=>go("calculator")}/>}
    {page==="history"&&<>
     <div className="metrics three"><Metric label="Movimientos" value={state.movements.length} sub="Hasta 500 registros locales" icon={<History size={18}/>}/><Metric label="Unidades producidas" value={produced} sub="En los movimientos conservados" icon={<Printer size={18}/>}/><Metric label="Mis colores" value={stocked} sub="De 47 referencias" icon={<Layers/>}/></div>
     <Card><CardHeader className="card-heading-row"><div><CardTitle className="card-title">Actividad reciente</CardTitle><CardDescription>Los consumos son estimaciones con reserva. El historial anterior se conserva.</CardDescription></div><Button variant="outline" onClick={exportBackup}><ArrowDownToLine size={16}/> Respaldo</Button></CardHeader><CardContent>{state.movements.length?state.movements.map(m=><details className="movement" key={m.id}><summary><div className="movement-icon">{m.pieces?<Printer size={18}/>:<Layers size={18}/>}</div><div><strong>{m.title}{m.pieces?" · "+m.pieces+" piezas":""}</strong><small>{new Date(m.date).toLocaleString("es-MX")} · {Object.keys(m.changes).length} colores</small></div><strong className={Object.values(m.changes).reduce((a,b)=>a+b,0)<0?"text-amber":"text-green"}>{Object.values(m.changes).reduce((a,b)=>a+b,0)>0?"+":""}{grams(Object.values(m.changes).reduce((a,b)=>a+b,0))}</strong><ChevronsUpDown size={16}/></summary><div className="movement-colors">{Object.entries(m.changes).map(([id,n])=><div key={id}>{dot(colors[id])}<span>{colors[id].name}</span><strong>{n>0?"+":""}{grams(n)}</strong></div>)}</div></details>):<Empty icon={<History size={26}/>} title="Aún no hay movimientos" description="Registra una entrada de filamento o una producción para iniciar tu historial." action={<Button variant="outline" onClick={()=>go("inventory")}>Ir a inventario</Button>}/>}</CardContent></Card>
@@ -294,7 +297,7 @@ download("lista-de-filamentos.csv","\ufeff"+list.map(row=>row.map(v=>'"'+String(
    {!calc.missing&&<p role="status">Tienes todos los colores.</p>}
    <Button onClick={()=>setReview(false)}>Volver al lote</Button>
  </DialogContent></Dialog>
- <Dialog open={!!detail} onOpenChange={o=>{if(!o)setDetailId(null)}}>{detail&&<DialogContent className="detail-dialog"><DialogHeader><DialogTitle>{detail.name} <span className="muted">{dexNo(detail.n)}</span></DialogTitle><DialogDescription>Ficha del modelo y consumo por unidad.</DialogDescription></DialogHeader><div className="detail-top"><Photo model={detail}/><div className="detail-info"><PokemonTypes number={detail.n}/><Tier model={detail}/><h2>{grams(detail.cg)}</h2><p className="muted small">{Object.keys(detail.f).length} colores por pieza</p><a href={detail.url} target="_blank" rel="noreferrer" className="shop-link">Ver diseño en N3D <ExternalLink size={14}/></a>{detail.maker&&<a href={detail.maker} target="_blank" rel="noreferrer" className="shop-link">Abrir MakerWorld <ExternalLink size={14}/></a>}<Label>Cantidad para añadir</Label><Qty value={detailQty} onChange={setDetailQty} label={detail.name}/><Button onClick={()=>{add(detail,detailQty);setDetailId(null);go("calculator")}}><Plus size={16}/> Añadir al lote</Button></div></div>
+ <Dialog open={!!detail} onOpenChange={o=>{if(!o)setDetailId(null)}}>{detail&&<DialogContent className="detail-dialog"><DialogHeader><DialogTitle>{detail.name} <span className="muted">{dexNo(detail.n)}</span></DialogTitle><DialogDescription>Ficha del modelo y consumo por unidad.</DialogDescription></DialogHeader><div className="detail-top"><Photo model={detail}/><div className="detail-info"><ModelDownload model={detail}/><PokemonTypes number={detail.n}/><Tier model={detail}/><h2>{grams(detail.cg)}</h2><p className="muted small">{Object.keys(detail.f).length} colores por pieza</p><a href={detail.url} target="_blank" rel="noreferrer" className="shop-link">Ver diseño en N3D <ExternalLink size={14}/></a>{detail.maker&&<a href={detail.maker} target="_blank" rel="noreferrer" className="shop-link">Abrir MakerWorld <ExternalLink size={14}/></a>}<Label>Cantidad para añadir</Label><Qty value={detailQty} onChange={setDetailQty} label={detail.name}/><Button onClick={()=>{add(detail,detailQty);setDetailId(null);go("calculator")}}><Plus size={16}/> Añadir al lote</Button></div></div>
   <AppliedColors models={[detail]}/>
   {detail.n===18&&<><div className="warning"><AlertTriangle size={17}/> N3D omite el peso del negro. {state.pidgeotBlackCg?"Se usa tu peso personalizado.":"Total parcial."}</div><div className="field"><Label htmlFor="blackWeight">Negro por pieza (g) según tu laminador</Label><div className="flex gap-2"><Input id="blackWeight" type="number" step=".01" min=".01" placeholder="Peso por confirmar" value={blackWeight} onChange={e=>setBlackWeight(e.target.value)}/><Button variant="outline" disabled={!Number.isFinite(Number(blackWeight))||Number(blackWeight)<.01||Number(blackWeight)>100000} onClick={()=>{const cg=Math.round(Number(blackWeight)*100);setState(s=>({...s,pidgeotBlackCg:cg}));toast.success("Peso personalizado guardado")}}>Guardar</Button></div></div></>}{detail.n===58&&<div className="warning"><AlertTriangle size={17}/> N3D indica acceso gratuito y también muestra un aviso de pago. Consulta MakerWorld.</div>}
   <div className="detail-family"><Label>Familia evolutiva</Label><div className="flex gap-2 flex-wrap">{(families.find(g=>g.includes(detail.n))||[detail.n]).map(n=><Button key={n} size="sm" variant={n===detail.n?"secondary":"outline"} onClick={()=>openModel(modelById[n])}>{modelById[n].name}</Button>)}</div><Button variant="ghost" size="sm" onClick={()=>{setAvailability("all");setFamilyFilter(families.find(g=>g.includes(detail.n))||[detail.n]);setCategory("all");setQuery("");setDetailId(null);go("catalog")}}>Ver familia en catálogo <ArrowRight size={14}/></Button></div>

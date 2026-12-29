@@ -19,3 +19,13 @@ El workflow `.github/workflows/pages.yml` ejecuta las pruebas, compila y publica
 
 ## Datos
 151 fichas y 47 referencias de color, a partir del catálogo HTML facilitado por el usuario (28 dic 2026). Fotografías, diseños y gramajes de [N3D Melbourne](https://www.n3dmelbourne.com/designs). Enlaces a Bambu Lab y Best Buy; disponibilidad y precios pueden cambiar. El consumo real depende del perfil de impresión, purgas y soportes. Las imágenes de referencia no otorgan licencias para comercializar los diseños.
+
+## Taller, placas y AMS
+
+Crea el pedido en Calculadora y abre **Planificar placas**. El taller inicial contiene cuatro Bambu Lab P2S con un AMS de cuatro ranuras por máquina. En **Rollos** registra el peso útil de cada bobina física. En **Máquinas y AMS** puedes asignar las bobinas cargadas y la demora inicial de cada impresora. El programa simula consumo y disponibilidad para el pedido actual.
+
+En cada modelo puedes importar un proyecto Bambu Studio u OrcaSlicer (.3mf, .gcode.3mf o .gcode). Revisa las placas de la variante elegida, los colores, los gramos, los minutos y el rendimiento. Si una placa contiene dos tapas para dos Pokébolas, su rendimiento es dos juegos de esa pieza. Una placa con tapa y base para una Pokébola rinde un juego. Excluye variantes alternativas. La simulación conserva las placas completas y redondea hacia arriba el número de tiradas. El navegador guarda una copia descargable del último archivo importado de cada diseño gratuito. El respaldo JSON incluye la configuración y las placas procesadas. Las copias binarias permanecen en IndexedDB en el dispositivo de importación.
+
+Antes de importar, la cotización utiliza gramos del catálogo y una tasa editable, inicialmente 15 g/h. Los grupos estimados sirven para presupuestar tiempo. La distribución física de piezas se confirma con las placas del laminador. La planificación prioriza placas compatibles, disponibilidad de rollos y primeras terminaciones, conservando cargas AMS cuando es posible. La reserva de material se aplica por placa y color. La entrega incluye montaje después de la última impresión durante los turnos configurados.
+
+El horario inicial es lunes a sábado, de 09:00 a 18:00 en la zona horaria del navegador. Se consideran 10 minutos de preparación por placa, una persona para los arranques y 10 minutos de montaje y empaque por Pokébola. Las impresiones pueden terminar fuera del turno. Se indica cuándo se pueden retirar y, si faltan recursos, qué impide fechar el pedido completo.
