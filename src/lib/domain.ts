@@ -4,8 +4,7 @@ import { deliverySchema, recipesSchema, prepareDelivery, type Delivery } from ".
 import { tr } from "./i18n.ts"
 import { readCosts, pricingSchema, type Pricing, type Purchase } from "./pricing.ts"
 import { readWorkshop, type Workshop } from "./workshop.ts"
-import type { Replacement } from "./substitutions.ts"
-export type Model = {n:number;name:string;url:string;cg:number;f:Record<string,number>;tier:"Free"|"Round"|"Welcome";maker?:string;substitutions?:Replacement[]}
+export type Model = {n:number;name:string;url:string;cg:number;f:Record<string,number>;tier:"Free"|"Round"|"Welcome";maker?:string}
 export type Color = {id:number; name:string;es:string;series:string;code:string;hex:string;url:string;kind?:string;bb?:string;search:string}
 export type Order = Record<string,number>
 export const MAX_CG=1e10
@@ -15,7 +14,7 @@ export const format=(n:number,digits=2)=>new Intl.NumberFormat(tr("es-MX"),{maxi
 export const grams=(cg:number)=>format(cg/100)+" g"
 export type Owned=Record<string,boolean>
 export type Movement={id:string;date:string;title:string;changes:Record<string,number>;pieces?:number;spoolChanges?:Amounts;delivery?:Delivery;recipes?:Pick<Delivery["rows"][number],"n"|"qty"|"f">[]}
-export type State={version:2;stock?:Stock;adjustments?:Adjustments;pricing?:Pricing;costs?:Record<string,Purchase>;workshop?:Workshop;enabledPairs?:string[];owned:Owned;order:Order;reserve:number;movements:Movement[];pidgeotBlackCg?:number}
+export type State={version:2;stock?:Stock;adjustments?:Adjustments;pricing?:Pricing;costs?:Record<string,Purchase>;workshop?:Workshop;owned:Owned;order:Order;reserve:number;movements:Movement[];pidgeotBlackCg?:number}
 export const initialState:State={version:2,owned:{},order:{},reserve:10,movements:[]}
 export const missingFor=(m:Model,owned:Owned)=>Object.keys(m.n===18?{...m.f,"25":0}:m.f).filter(id=>!owned[id])
 export const tierLabel=(t:Model["tier"])=>t==="Free"?tr("Gratis"):t==="Welcome"?tr("Suscripción"):tr("De pago")
@@ -84,10 +83,7 @@ export function validateState(raw:unknown,modelIds:Set<string>,colorIds:Set<stri
    if(rows.some(r=>!modelIds.has(String(r.n))||!Object.keys(r.f).length||Object.keys(r.f).some(id=>!colorIds.has(id))) ||
       rows.reduce((sum,r)=>sum+r.qty,0)!==m.pieces)throw Error(tr("Historial inválido"))
  }
- if (s.enabledPairs !== undefined && (!Array.isArray(s.enabledPairs) ||
-     s.enabledPairs.some(key => typeof key !== "string" || !/^\d+-\d+$/.test(key) ||
-       !key.split("-").every(id => colorIds.has(id))))) throw Error(tr("Sustituciones inválidas"))
  const pricing=pricingSchema.optional().safeParse(input.pricing)
  if(!pricing.success)throw Error(tr("Configuración de precios inválida"))
- return {version:2,stock:readStock(input.stock,colorIds),adjustments:readAdjustments(input.adjustments,modelIds),pricing:pricing.data,costs:readCosts(input.costs,colorIds),workshop:readWorkshop(input.workshop,modelIds,colorIds),enabledPairs:s.enabledPairs,owned,order:s.order,reserve:s.reserve,movements:s.movements,pidgeotBlackCg:s.pidgeotBlackCg}
+ return {version:2,stock:readStock(input.stock,colorIds),adjustments:readAdjustments(input.adjustments,modelIds),pricing:pricing.data,costs:readCosts(input.costs,colorIds),workshop:readWorkshop(input.workshop,modelIds,colorIds),owned,order:s.order,reserve:s.reserve,movements:s.movements,pidgeotBlackCg:s.pidgeotBlackCg}
 }

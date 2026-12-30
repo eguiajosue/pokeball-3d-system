@@ -10,20 +10,19 @@ import { Button } from "./ui/button"
 import { FilamentSample } from "./FilamentSample"
 import "./colorRequest.css"
 
-type Props={state:State;models:Model[];originals:Model[]}
+type Props={state:State;models:Model[]}
 
-export function ColorRequest({state,models,originals}:Props){
+export function ColorRequest({state,models}:Props){
   const en=language==="en"
   const t=(es:string,eng:string)=>en?eng:es
   const [order,setOrder]=useState<Order>({})
   const [code,setCode]=useState("")
   const [qty,setQty]=useState("1")
   const [choices,setChoices]=useState<Selection>({})
-  const [original,setOriginal]=useState(false)
   const [busy,setBusy]=useState(false)
   const selected=models.filter(m=>order[m.n])
   const stock=balances(state.stock)
-  const lines=requestLines(original?originals:models,order,state.reserve,state.owned,choices,stock)
+  const lines=requestLines(models,order,state.reserve,state.owned,choices,stock)
   const requested=lines.filter(r=>r.selected)
   const valid=requested.length>0&&requested.every(validRolls)
   const canAdd=!!code&&Number.isInteger(+qty)&&+qty>0&&+qty+(order[code]??0)<=9999
@@ -81,10 +80,6 @@ export function ColorRequest({state,models,originals}:Props){
         }}>{m.name} × {order[m.n]} <Trash2/></Button>)}
       </div>
       <h3>{t("Colores para solicitar","Colors to request")}</h3>
-      {selected.some(m=>m.substitutions?.length)&&<label className="request-original">
-        <input type="checkbox" checked={original} onChange={e=>{setOriginal(e.target.checked);setChoices({})}}/>
-        {t("Usar recetas originales sin sustituciones","Use original recipes without substitutions")}
-      </label>}
       <p>{t("Preseleccionamos los colores que faltan. También puedes marcar un color disponible si se te acaba de terminar.","Missing colors are preselected. You can also select a color marked available if you just ran out.")}</p>
       {lines.length>0&&<div className="request-filters">
         <Button variant="outline" onClick={()=>setChoices({})}>{t("Solo faltantes","Missing only")}</Button>

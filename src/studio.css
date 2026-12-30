@@ -453,7 +453,6 @@ h1 {font-size:var(--page-title);line-height:1.2;font-weight:800}
 .filament details[open] summary {max-width:calc(100% - 108px)}
 .filament details[open] .shop-links {margin-top:8px}
 @media(max-width:700px) {
-  .match-sample .filament-sample {width:24px}
   .swatches .filament-sample {width:20px}
   .color-cell>.filament-sample {width:32px}
   .filament .color-cell {gap:12px}

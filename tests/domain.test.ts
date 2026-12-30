@@ -45,38 +45,14 @@ test("USA",()=>{
  }
 })
 
-import { planColors, similarPairs } from "../src/lib/substitutions.ts"
-
-const pairs = similarPairs(data.colors)
-test("Yellow y Sunflower Yellow se sustituyen en ambos sentidos por elección", () => {
-  const pair = pairs.find(p => p.key === "29-30")!
-  assert.ok(Math.abs(pair.difference - 4.49) < .01)
-  const enabled = [pair.key]
-  for (const [have, absent] of [["29","30"],["30","29"]]) {
-    const owned = { [have]: true }
-    const planned = planColors(models, pairs, owned, enabled)
-    const order = { 4: 2, 14: 1 }
-    const calc = calculate(planned, order, 10, owned)
-    assert.equal(calc.rows.find(r => r.id === have)?.base, 209 * 2 + 5452)
-    assert.equal(calc.rows.find(r => r.id === have)?.required, 6457)
-    assert.ok(!calc.rows.some(r => r.id === absent))
-    const all = Object.fromEntries(calc.rows.map(r => [r.id, true]))
-    const record = registerProduction({...initialState, owned: all, order}, planned).movements[0]
-    assert.equal(record.changes[have], -6457)
-    assert.ok(!(absent in record.changes))
-  }
-  assert.equal(planColors(models,pairs,{29:true},[]),models)
-  assert.equal(planColors(models,pairs,{},enabled),models)
-  assert.equal(planColors(models,pairs,{29:true,30:true},enabled),models)
-  assert.equal(data.models[4].f[30],209)
-})
-test("Se mantienen acabados, tonos de contraste y preferencias del respaldo", () => {
-  assert.ok(pairs.every(p=>data.colors[p.a].series===data.colors[p.b].series))
-  assert.ok(!pairs.some(p=>p.key==="1-28" || p.key==="28-52"))
-  const enabledPairs = pairs.map(p=>p.key)
-  const planned = planColors(models,pairs,{21:true,23:true},enabledPairs)
-  assert.deepEqual(planned[30].f,models[30].f)
-  assert.deepEqual(planned[50].f,models[50].f)
-  const restored = validateState({...initialState,enabledPairs},new Set(Object.keys(data.models)),new Set(Object.keys(data.colors)))
-  assert.deepEqual(restored.enabledPairs,enabledPairs)
+test("Restaurar preferencias antiguas conserva el historial y exige el color original",()=>{
+ const movement={id:"previous",date:new Date().toISOString(),title:"Charmander",changes:{"29":-209}}
+ const backup={...initialState,order:{"4":1},owned:{"29":true},enabledPairs:["29-30"],movements:[movement]}
+ const restored=validateState(backup,new Set(Object.keys(data.models)),new Set(Object.keys(data.colors)))
+ assert.equal("enabledPairs" in restored,false)
+ assert.deepEqual(restored.movements,[movement])
+ const {rows}=calculate(models,restored.order,restored.reserve,restored.owned)
+ assert.equal(rows.find(row=>row.id==="30")?.base,209)
+ assert.equal(rows.find(row=>row.id==="30")?.have,false)
+ assert.equal(rows.some(row=>row.id==="29"),false)
 })

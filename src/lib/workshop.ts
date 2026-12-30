@@ -1,6 +1,6 @@
 import { tr } from "./i18n.ts"
 import { z } from "zod"
-import type { Machine, Plate, Spool } from "./scheduler.ts"
+import type { Machine, Plate } from "./scheduler.ts"
 
 const id = z.string().min(1).max(80).regex(/^[a-zA-Z0-9_-]+$/)
 const positive = z.number().positive().max(1000000)
@@ -101,8 +101,4 @@ export function estimatedPlates(materials:Record<string,number>,rate:number,slot
       minutes:Math.max(1,Math.ceil(60*grams/rate)),materials:Object.fromEntries(batch)})
   }
   return plates
-}
-
-export function stockedColors(spools:Spool[]) {
-  return Object.fromEntries(spools.filter(s=>s.grams>0).map(s=>[s.color,true]))
 }

@@ -2,7 +2,7 @@
 .request-filters {margin:16px 0}
 .request-page .request-color {display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
 .request-color small {display:block;color:var(--muted-foreground);font-size:12px}
-.request-page .request-color label:first-child,.request-page .request-original {display:flex;align-items:center;gap:12px;cursor:pointer;min-height:44px}
+.request-page .request-color label:first-child {display:flex;align-items:center;gap:12px;cursor:pointer;min-height:44px}
 .request-page input[type=checkbox] {width:22px;height:22px;flex:none;accent-color:var(--primary)}
 .request-page .request-color input[type=number] {width:72px}
 .request-page .request-color input:disabled {opacity:.4}

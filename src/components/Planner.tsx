@@ -3,10 +3,8 @@ import { useMemo,useState } from "react"
 import { Button } from "./ui/button"
 import { PlateProfile } from "./PlateProfile"
 import { colors,modelById } from "@/lib/catalog"
-import { planColors } from "@/lib/substitutions"
-import { pairs } from "./ColorOptions"
 import type { Model, State } from "@/lib/domain"
-import { afterWork,defaults,estimatedPlates,newMachine,setSlot,shiftsFrom,slotName,stockedColors,type Workshop } from "@/lib/workshop"
+import { afterWork,defaults,estimatedPlates,newMachine,setSlot,shiftsFrom,slotName,type Workshop } from "@/lib/workshop"
 import { schedule } from "@/lib/scheduler"
 
 const spoolLabel=(w:Workshop)=>(id:string)=>{const s=w.spools.find(s=>s.id===id);return s?colors[s.color].name+" · "+id:id}
@@ -20,7 +18,7 @@ function NumberField({label,value,onChange,min=0,max=100000,step=1}:{label:strin
     onBlur={e=>{if(e.target.value!==""&&e.target.validity.valid)onChange(Number(e.target.value));else e.target.value=String(value)}}
     onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.blur()}}/></label>
 }
-export function Planner({state,originals,change,editOrder}:{state:State;originals:Model[];change:(w:Workshop)=>void;editOrder:()=>void}){
+export function Planner({state,originals:models,change,editOrder}:{state:State;originals:Model[];change:(w:Workshop)=>void;editOrder:()=>void}){
   const w=state.workshop??defaults
   const [initialStart]=useState(localNow)
   const start=w.start??initialStart
@@ -30,19 +28,10 @@ export function Planner({state,originals,change,editOrder}:{state:State;original
   const [tab,setTab]=useState("Pedido")
   const startMs=new Date(start).getTime()
   const shifts=useMemo(()=>Number.isFinite(startMs)?shiftsFrom(new Date(startMs),w):[],[startMs,w.days,w.opening,w.closing])
-  const models=useMemo(()=>planColors(originals,pairs,stockedColors(w.spools),state.enabledPairs??[]),[originals,w.spools,state.enabledPairs])
   const selected=models.filter(m=>state.order[m.n])
   const recipes=useMemo(()=>models.filter(m=>state.order[m.n]).map(m=>{
     const profile=w.profiles[m.n]
-    const sub=Object.fromEntries((m.substitutions??[]).map(s=>[s.from,s.target]))
-    const plates=profile?profile.plates.map(p=>{
-      const materials:Record<string,number>={}
-      for(const [k,g] of Object.entries(p.materials)){
-        const target=sub[k] && !(sub[k] in p.materials)?sub[k]:k
-        materials[target]=(materials[target]??0)+g
-      }
-      return {...p,materials}
-    }):m.n===18&&!state.pidgeotBlackCg?[]:estimatedPlates(Object.fromEntries(Object.entries(m.f).map(([k,v])=>[k,v/100])),w.rate,Math.max(1,...w.machines.map(p=>p.slots)))
+    const plates=profile?profile.plates:m.n===18&&!state.pidgeotBlackCg?[]:estimatedPlates(Object.fromEntries(Object.entries(m.f).map(([k,v])=>[k,v/100])),w.rate,Math.max(1,...w.machines.map(p=>p.slots)))
     return {model:m.n,quantity:state.order[m.n],plates}
   }),[models,w.profiles,w.rate,w.machines,state.order,state.pidgeotBlackCg])
   const result=useMemo(()=>schedule({machines:w.machines,spools:w.spools,recipes,setup:w.setup,reserve:state.reserve,shifts,singleOperator:w.singleOperator,colorNames:Object.fromEntries(Object.entries(colors).map(([k,v])=>[k,v.name]))}),[w.machines,w.spools,recipes,w.setup,state.reserve,w.singleOperator,shifts])

@@ -15,8 +15,6 @@ import studioImage from "./data/studio.webp"
 import { lazy, Suspense, useDeferredValue } from "react"
 import { LoadingImage, PageSkeleton } from "@/components/Loading"
 import { ModelDownload } from "@/components/ModelDownload"
-import { AppliedColors, ColorOptions, pairs } from "@/components/ColorOptions"
-import { planColors } from "@/lib/substitutions"
 import { PokemonTypes, primaryTypeStyle } from "@/components/PokemonTypes"
 import {motion, MotionConfig} from "motion/react"
 import {Sun, Moon, Maximize2} from "lucide-react"
@@ -54,10 +52,9 @@ function Photo({model,className=""}:{model:Model;className?:string}){
  useEffect(()=>{let active=true;setSrc(undefined);loadImage(model.n).then(v=>{if(active)setSrc(v)}).catch(()=>{if(active)setSrc(null)});return()=>{active=false}},[model.n])
  return <LoadingImage className={"model-image "+className} failed={src===null} src={src??undefined} alt={tr("Pokébola de")+" "+model.name} loading="lazy"/>
 }
-function FilamentModels({id, recipes, planned, openModel}: {
+function FilamentModels({id, recipes, openModel}: {
   id: string
   recipes: Model[]
-  planned: Record<number,Model>
   openModel: (model: Model) => void
 }) {
   const [query,setQuery] = useState("")
@@ -70,12 +67,10 @@ function FilamentModels({id, recipes, planned, openModel}: {
       value={query} onChange={event=>setQuery(event.target.value)}/>}
     <div className="filament-list">
       {matches.map(m => {
-        const replacement = planned[m.n].substitutions?.find(item=>item.from===id)
         const cg = m.f[id]
         return <button key={m.n} onClick={()=>openModel(m)}>
           <Photo model={m}/>
           <span><small>{dexNo(m.n)}</small><strong>{m.name}</strong>
-            {replacement && <small>{tr("Sustitución activa ·")} {colors[replacement.target].name}</small>}
           </span>
           <span>{cg == null ? tr("Sin peso") : grams(cg)}</span>
           <ChevronRight size={16} aria-hidden="true"/>
@@ -135,20 +130,17 @@ function App(){
  const [state,setState]=useState<State>(loadState)
  const stock=useMemo(()=>balances(state.stock),[state.stock])
  const owned=useMemo(()=>stock?Object.fromEntries(Object.entries(stock).map(([id,cg])=>[id,cg>0])):state.owned,[stock,state.owned])
- const originals=useMemo(()=>sourceModels.map(m=>m.n===18&&state.pidgeotBlackCg?{...m,cg:m.cg+state.pidgeotBlackCg,f:{...m.f,"25":state.pidgeotBlackCg}}:m),[state.pidgeotBlackCg])
- const models=useMemo(() => planColors(originals, pairs, owned, state.enabledPairs ?? []),
-   [originals, owned, state.enabledPairs])
+ const models=useMemo(()=>sourceModels.map(m=>m.n===18&&state.pidgeotBlackCg?{...m,cg:m.cg+state.pidgeotBlackCg,f:{...m.f,"25":state.pidgeotBlackCg}}:m),[state.pidgeotBlackCg])
  const recipesByColor=useMemo(()=>{
    const byColor:Record<string,Model[]>={}
-   for(const recipe of originals){
+   for(const recipe of models){
      const ids=new Set(Object.keys(recipe.f))
      // Pidgeot still needs black when its weight hasn't been entered.
      if(recipe.n===18)ids.add("25")
      for(const id of ids)(byColor[id]??=[]).push(recipe)
    }
    return byColor
- },[originals])
- const colorOptions=<ColorOptions state={{...state,owned}} onChange={enabledPairs=>setState(s=>({...s,enabledPairs}))}/>
+ },[models])
  const modelById=useMemo(()=>Object.fromEntries(models.map(m=>[m.n,m])),[models])
  const [blackWeight,setBlackWeight]=useState(state.pidgeotBlackCg?String(state.pidgeotBlackCg/100):"")
  const [stockQuery,setStockQuery]=useState(location.hash)
@@ -288,11 +280,6 @@ const key=normalize(invQuery)
  </>
 function exportCSV(){
 const list=[[tr("Modelo"),tr("Piezas"),tr("Base por pieza (g)"),"Subtotal (g)"],...selected.map(m=>[m.name,state.order[m.n],m.cg/100,m.cg*state.order[m.n]/100]),[],[tr("Código"),"Color",tr("Serie"),tr("Base (g)"),tr("Con reserva (g)"),tr("Tengo"),stock?t("Rollos de 1 kg a comprar","1 kg spools to buy"):tr("Rollos de 1 kg desde cero"),...selected.map(m=>m.name+" "+tr("(g base)"))],...calc.rows.map(r=>{const c=colors[r.id];return [c.code,c.name,c.series,r.base/100,r.required/100,r.have?tr("Sí"):"No",r.grossRolls,...selected.map(m=>(m.f[r.id]||0)*state.order[m.n]/100)]}),["Total",calc.pieces+" "+tr("piezas"),state.reserve+tr("% de reserva"),calc.base/100,calc.required/100,"",calc.grossRolls]]
-for(const m of selected){
-  for(const {from,target} of m.substitutions ?? []) {
-    list.push([tr("Sustitución"),m.name,colors[from].name,"→",colors[target].name,colors[target].series])
-  }
-}
 if(calc.incomplete)list.push([tr("Total parcial. Falta negro de Pidgeot.")])
 download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+list.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n"),"text/csv;charset=utf-8");toast.success(tr("Lista de materiales exportada"))}
  function exportBackup(){download("pokeball-studio-respaldo.json",JSON.stringify(state,null,2),"application/json");toast.success(tr("Respaldo exportado"))}
@@ -359,7 +346,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
        <Button variant="outline" onClick={()=>go("requests")}><ClipboardList/>{tr("Solicitud de colores")}</Button></div>}
      {page==="catalog"&&calc.pieces>0&&<Button className="desktop-lot" variant="outline" onClick={()=>go("calculator")}><ShoppingCart size={17}/> {tr("Ver lote")} {calc.pieces>0&&"("+calc.pieces+")"}</Button>}{page==="calculator"&&<Button variant="outline" onClick={()=>startDelivery(calc.pieces?"batch":undefined)}><FileText/>{tr("Remisiones")}</Button>}</div>}
    {page==="stock"&&<StockPage key={stockQuery+stockRevision} state={state} setState={setState} params={new URLSearchParams(stockQuery.split("?")[1])}/>}
-   {page==="requests"&&<ColorRequest state={state} models={models} originals={originals}/>}
+   {page==="requests"&&<ColorRequest state={state} models={models}/>}
    {page==="remissions"&&<Remissions key={dispatch.key} source={dispatch.source} state={state} setState={setState}
       models={models} exchange={exchange} openPidgeot={()=>openModel(modelById[18])} reset={()=>startDelivery()}/>}
    {page==="dashboard"&&<>
@@ -430,20 +417,20 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
       <Button size="sm" variant="ghost" onClick={resetFilters}>{tr("Limpiar filtros")} <X/></Button>
     </div>}
 <div className="toolbar availability-filters"><div className="segments">{[["all",tr("Todos")],["ready",tr("Listos ·")+" "+ready.length],["one",tr("Falta un color")]].map(([v,t])=><Button key={v} size="sm" aria-pressed={availability===v} variant={availability===v?"default":"outline"} onClick={()=>setAvailability(v)}>{t}</Button>)}</div><Button variant="ghost" size="sm" onClick={()=>go("inventory")}>{tr("Mis colores ·")} {stocked}/47 <ArrowRight/></Button></div>
-<div className="result-line"><span aria-live="polite">{catalog.length} {tr("modelos")}</span>{colorOptions}
+<div className="result-line"><span aria-live="polite">{catalog.length} {tr("modelos")}</span>
    <Button size="sm" variant="outline" onClick={()=>setBulk(true)}><Boxes/> {tr("Acciones de lote")}</Button>
  </div>
     <div className="price-guide"><button onClick={()=>{setSettingsTab("Precios");go("settings")}}><Settings size={16}/> {tr("Configurar precios")}</button>
       {(state.pricing?.currency!=="USD" || Object.values(state.costs??{}).some(r=>r.currency==="MXN")) && <ExchangeNote exchange={exchange}/>}
     </div>
-    {catalog.length?<div className="model-grid">{catalog.map(m=><Card className="model-card" style={primaryTypeStyle(m.n)} key={m.n}><button className="photo-button" aria-label={tr("Ver")+" "+m.name} onClick={()=>openModel(m)}><Photo model={m}/><Tier model={m}/><span className="photo-id">{dexNo(m.n)}</span></button><CardContent><button className="model-name" onClick={()=>openModel(m)}>{m.name}<ArrowUpRight size={15}/></button><PokemonTypes number={m.n}/><button className={"card-status text-left "+(missing(m).length?"muted":"text-green")} onClick={()=>openModel(m)}>{missing(m).length===0?(m.substitutions?tr("✓ Con sustitución"):tr("✓ Tengo todos los colores")):missing(m).length===1?tr("Falta")+" "+(language==="en"?colors[missing(m)[0]].name:colors[missing(m)[0]].es):tr("Faltan")+" "+missing(m).length+" "+tr("colores")}</button><div className="model-meta"><div className="swatches" aria-label={tr("Filamentos")}>{Object.keys(m.n===18?{...m.f,"25":0}:m.f).map(id=><span key={id}><FilamentSample color={colors[id]}/></span>)}</div><span>{grams(m.cg)}{m.n===18&&!state.pidgeotBlackCg?"*":""}</span></div>{stock&&<strong className="stock-capacity">{t("Capacidad","Capacity")} · {capacity(m,stock,state.reserve)} {tr("piezas")}</strong>}<SaleBadge model={m} state={state} exchange={exchange} open={()=>openModel(m)}/><Button className="full" variant={state.order[m.n]?"secondary":"outline"} size="sm" onClick={()=>add(m)}><Plus size={15}/>{state.order[m.n]?tr("Otra ·")+" "+state.order[m.n]+" "+tr("en lote"):tr("Añadir al lote")}</Button></CardContent></Card>)}</div>:<Card><Empty icon={<Search size={24}/>} title={tr("Sin resultados")} description={tr("Prueba con otro nombre o cambia los filtros.")} action={<Button variant="outline" onClick={resetFilters}>{tr("Limpiar filtros")}</Button>}/></Card>}
+    {catalog.length?<div className="model-grid">{catalog.map(m=><Card className="model-card" style={primaryTypeStyle(m.n)} key={m.n}><button className="photo-button" aria-label={tr("Ver")+" "+m.name} onClick={()=>openModel(m)}><Photo model={m}/><Tier model={m}/><span className="photo-id">{dexNo(m.n)}</span></button><CardContent><button className="model-name" onClick={()=>openModel(m)}>{m.name}<ArrowUpRight size={15}/></button><PokemonTypes number={m.n}/><button className={"card-status text-left "+(missing(m).length?"muted":"text-green")} onClick={()=>openModel(m)}>{missing(m).length===0?tr("✓ Tengo todos los colores"):missing(m).length===1?tr("Falta")+" "+(language==="en"?colors[missing(m)[0]].name:colors[missing(m)[0]].es):tr("Faltan")+" "+missing(m).length+" "+tr("colores")}</button><div className="model-meta"><div className="swatches" aria-label={tr("Filamentos")}>{Object.keys(m.n===18?{...m.f,"25":0}:m.f).map(id=><span key={id}><FilamentSample color={colors[id]}/></span>)}</div><span>{grams(m.cg)}{m.n===18&&!state.pidgeotBlackCg?"*":""}</span></div>{stock&&<strong className="stock-capacity">{t("Capacidad","Capacity")} · {capacity(m,stock,state.reserve)} {tr("piezas")}</strong>}<SaleBadge model={m} state={state} exchange={exchange} open={()=>openModel(m)}/><Button className="full" variant={state.order[m.n]?"secondary":"outline"} size="sm" onClick={()=>add(m)}><Plus size={15}/>{state.order[m.n]?tr("Otra ·")+" "+state.order[m.n]+" "+tr("en lote"):tr("Añadir al lote")}</Button></CardContent></Card>)}</div>:<Card><Empty icon={<Search size={24}/>} title={tr("Sin resultados")} description={tr("Prueba con otro nombre o cambia los filtros.")} action={<Button variant="outline" onClick={resetFilters}>{tr("Limpiar filtros")}</Button>}/></Card>}
    </>}
    {page==="inventory"&&<>
-<div className="toolbar"><strong>{stocked} {stock?t("de 47 colores disponibles","of 47 colors available"):tr("de 47 colores marcados")}</strong>{colorOptions}{ready.length>0&&<Button onClick={showReady}>{tr("Tengo todos los colores ·")} {ready.length} <ArrowRight/></Button>}</div>
+<div className="toolbar"><strong>{stocked} {stock?t("de 47 colores disponibles","of 47 colors available"):tr("de 47 colores marcados")}</strong>{ready.length>0&&<Button onClick={showReady}>{tr("Tengo todos los colores ·")} {ready.length} <ArrowRight/></Button>}</div>
 <Card><CardHeader><CardTitle>{tr("Mis colores")}</CardTitle><CardDescription>{stock?t("Pulsa el peso para consultar o agregar rollos de ese color.","Select the weight to view or add spools of that color."):tr("Registra el precio y peso neto de cada rollo para cotizar. Marcar un color solo indica que lo tienes.")}</CardDescription></CardHeader><CardContent>
      <div className="toolbar inventory-toolbar"><div className="search"><Search size={17}/><Input value={invQuery} onChange={e=>setInvQuery(e.target.value)} placeholder={tr("Color, nombre o código")} aria-label={tr("Buscar filamento")}/></div><div className="filters"><SelectBox value={invSeries} onChange={setInvSeries} label={tr("Serie")} options={[["all",tr("Todas las series")],["PLA Matte","PLA Matte"],["PLA Basic","PLA Basic"]]}/><SelectBox value={invStatus} onChange={setInvStatus} label={tr("Existencias")} options={[["all",tr("Todos los estados")],["in",tr("Sí tengo")],["empty",tr("No tengo")]]}/></div></div>
 <div className="filaments">{inventory.map(([id,c])=><div className="filament" key={id}><FilamentSample color={c} count={recipesByColor[id].length}>
-  <FilamentModels id={id} recipes={recipesByColor[id]} planned={modelById} openModel={openModel}/>
+  <FilamentModels id={id} recipes={recipesByColor[id]} openModel={openModel}/>
 </FilamentSample><RollCost id={id} exchange={exchange} state={state} setState={setState}/>{control(id)}<details><summary>{tr("Dónde comprar")}</summary><ShopLinks color={c}/></details></div>)}</div>
      {!inventory.length&&<Empty icon={<Search size={25}/>} title={tr("Sin coincidencias")} description={tr("Cambia los filtros de inventario.")}/>}
     </CardContent></Card>
@@ -454,7 +441,6 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
       <Button variant="outline" onClick={()=>go("catalog")}>{tr("Explorar catálogo")}</Button>
       <Button variant="ghost" onClick={()=>setBulk(true)}>{tr("Colección completa")}</Button>
     </div>}/></Card>:<>
-    <div className="match-toolbar">{colorOptions}<AppliedColors models={selected}/></div>
     <section className="lot-snapshot">
       <div aria-live="polite"><strong>{calc.pieces} {calc.pieces===1?tr("pieza"):tr("piezas")}</strong>
        <strong>{grams(calc.required)} {calc.incomplete?tr("parciales"):tr("con reserva")}</strong></div>
@@ -505,7 +491,6 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
        <h2>{tr("Producción y aplicación")}</h2>
        <StockSwitch state={state} setState={setState}/>
        <ReserveControl value={state.reserve} onChange={reserve=>setState(s=>({...s,reserve}))}/>
-       {colorOptions}
        <Button variant="outline" onClick={()=>setLight(!light)}>{light?<Moon/>:<Sun/>}{themeLabel}</Button>
        <Button variant="outline" onClick={()=>setBackup(true)}><Database/>{tr("Datos y respaldo")}</Button>
      </section>}
@@ -583,7 +568,6 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
             </button>)}
         </div>
       </div>
-  <AppliedColors models={[detail]}/>
   <SaleDetail model={detail} state={state} setState={setState} exchange={exchange}/>
   {detail.n===18&&<><div className="warning"><AlertTriangle size={17}/> {tr("N3D omite el peso del negro.")} {state.pidgeotBlackCg?tr("Se usa tu peso personalizado."):tr("Total parcial.")}</div><div className="field"><Label htmlFor="blackWeight">{tr("Negro por pieza (g) según tu laminador")}</Label><div className="flex gap-2"><Input id="blackWeight" type="number" step=".01" min=".01" placeholder={tr("Peso por confirmar")} value={blackWeight} onChange={e=>setBlackWeight(e.target.value)}/><Button variant="outline" disabled={!Number.isFinite(Number(blackWeight))||Number(blackWeight)<.01||Number(blackWeight)>100000} onClick={()=>{const cg=Math.round(Number(blackWeight)*100);setState(s=>({...s,pidgeotBlackCg:cg}));toast.success(tr("Peso personalizado guardado"))}}>{tr("Guardar")}</Button></div></div></>}{detail.n===58&&<div className="warning"><AlertTriangle size={17}/> {tr("N3D indica acceso gratuito y también muestra un aviso de pago. Consulta MakerWorld.")}</div>}
 <div className="small">{missing(detail).length?tr("Te falta ·")+" "+missing(detail).map(id=>(language==="en"?colors[id].name:colors[id].es)).join(", "):tr("✓ Tienes todos los colores")}</div>  <div className="detail-materials"><Label>{tr("Materiales por unidad")}</Label>{Object.entries(detail.f).sort((a,b)=>b[1]-a[1]).map(([id,cg])=><div key={id} className="detail-color"><div className="color-cell"><FilamentSample color={colors[id]}/><div><strong>{colors[id].name}</strong><small>{colors[id].series} · {colors[id].code}</small></div></div><strong>{grams(cg)}</strong><div>{control(id)}<ShopLinks color={colors[id]}/></div></div>)}</div>
@@ -605,7 +589,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
 
  <Dialog open={!!confirm} onOpenChange={o=>{if(!o)setConfirm(null)}}>{stock&&confirm==="production"?
    <StockProduction state={state} models={models} rate={exchange.fx?.rate} close={()=>setConfirm(null)} review={viewRolls}
-    done={next=>{setState(next);setConfirm(null);toast.success(tr("Producción registrada"))}}/>:<DialogContent><DialogHeader><DialogTitle>{confirm==="clear"?tr("Vaciar lote"):tr("Registrar producción")}</DialogTitle><DialogDescription>{confirm==="clear"?tr("Se quitarán todos los modelos de la calculadora. Tu inventario permanece intacto."):language==="en"?`Record ${grams(calc.required)} of estimated material usage, including a ${state.reserve}% reserve? Your batch of ${calc.pieces} units will be saved and your colors will stay marked.`:`Se registrarán ${grams(calc.required)} de consumo estimado, incluida la reserva del ${state.reserve} %. El lote de ${calc.pieces} piezas se guardará sin cambiar tus colores.`}</DialogDescription></DialogHeader>{confirm==="production"&&<AppliedColors models={selected}/>}<DialogFooter><Button variant="outline" onClick={()=>setConfirm(null)}>{tr("Cancelar")}</Button><Button variant={confirm==="clear"?"destructive":"default"} onClick={()=>{if(confirm==="clear"){setState(s=>({...s,order:{}}));toast.success(tr("Lote vaciado"))}else{try{const next=registerProduction(state,models,exchange.fx?.rate);setState(next);toast.success(tr("Producción registrada"))}catch(e){toast.error(e instanceof Error?e.message:tr("No se pudo registrar"))}}setConfirm(null)}}>{confirm==="clear"?tr("Vaciar lote"):tr("Confirmar consumo")}</Button></DialogFooter></DialogContent>}</Dialog>
+    done={next=>{setState(next);setConfirm(null);toast.success(tr("Producción registrada"))}}/>:<DialogContent><DialogHeader><DialogTitle>{confirm==="clear"?tr("Vaciar lote"):tr("Registrar producción")}</DialogTitle><DialogDescription>{confirm==="clear"?tr("Se quitarán todos los modelos de la calculadora. Tu inventario permanece intacto."):language==="en"?`Record ${grams(calc.required)} of estimated material usage, including a ${state.reserve}% reserve? Your batch of ${calc.pieces} units will be saved and your colors will stay marked.`:`Se registrarán ${grams(calc.required)} de consumo estimado, incluida la reserva del ${state.reserve} %. El lote de ${calc.pieces} piezas se guardará sin cambiar tus colores.`}</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={()=>setConfirm(null)}>{tr("Cancelar")}</Button><Button variant={confirm==="clear"?"destructive":"default"} onClick={()=>{if(confirm==="clear"){setState(s=>({...s,order:{}}));toast.success(tr("Lote vaciado"))}else{try{const next=registerProduction(state,models,exchange.fx?.rate);setState(next);toast.success(tr("Producción registrada"))}catch(e){toast.error(e instanceof Error?e.message:tr("No se pudo registrar"))}}setConfirm(null)}}>{confirm==="clear"?tr("Vaciar lote"):tr("Confirmar consumo")}</Button></DialogFooter></DialogContent>}</Dialog>
  <Dialog open={backup} onOpenChange={setBackup}><DialogContent><DialogHeader><DialogTitle>{tr("Datos y respaldo")}</DialogTitle><DialogDescription>{tr("Inventario, precios, configuración de taller, lote e historial se guardan en este navegador. Exporta tus datos para restaurarlos en otro dispositivo.")}</DialogDescription></DialogHeader><Button variant="outline" onClick={exportBackup}><ArrowDownToLine size={17}/> {tr("Descargar respaldo JSON")}</Button><Button variant="outline" disabled={readingBackup} aria-busy={readingBackup} onClick={()=>inputFile.current?.click()}><Upload size={17}/> {readingBackup?tr("Leyendo respaldo…"):tr("Importar respaldo JSON")}</Button></DialogContent></Dialog>
  <input ref={inputFile} type="file" accept=".json,application/json" hidden onChange={e=>void importFile(e.target.files?.[0])}/>
  <Dialog open={!!pendingImport} onOpenChange={o=>{if(!o)setPendingImport(null)}}><DialogContent><DialogHeader><DialogTitle>{tr("Restaurar respaldo")}</DialogTitle><DialogDescription>{tr("Esto reemplazará el inventario, los precios, la configuración, el lote y el historial actuales con los datos del archivo. Puedes exportar primero un respaldo de tu estado actual.")}</DialogDescription></DialogHeader><Button variant="outline" onClick={exportBackup}>{tr("Exportar datos actuales")}</Button><DialogFooter><Button variant="outline" onClick={()=>setPendingImport(null)}>{tr("Cancelar")}</Button><Button onClick={()=>{if(pendingImport){setState(pendingImport);setPendingImport(null);toast.success(tr("Respaldo restaurado"))}}}>{tr("Restaurar")}</Button></DialogFooter></DialogContent></Dialog>
