@@ -29,25 +29,25 @@
   color: var(--muted-foreground);
   margin-bottom: 12px;
 }
-.species-card .photo-button, .detail-dialog .product-hero:has(.species-art) {
-  background: radial-gradient(ellipse, color-mix(in srgb,var(--type-color) 26%,var(--card)),var(--card));
-}
-.species-card .photo-button img.species-art,
-.detail-dialog .product-hero .model-preview img.species-art,
-.full-photo img.species-art, .family-options img.species-art {
+.model-card.species-card, .species-card .photo-button, .species-card .model-name,
+.family-options button:disabled {cursor: not-allowed}
+.species-card .photo-button {background: var(--muted)}
+.species-card .photo-button img.species-art, .family-options button:disabled img {
   object-fit: contain;
   padding: 6%;
-  filter: drop-shadow(0 6px 6px #0002);
+  filter: grayscale(1);
+  opacity: .48;
 }
-.region-source {
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:8px;
-  min-height:44px;
-  width:100%;
-  color:var(--primary-foreground);
-  background:var(--primary);
-  border-radius:12px;
-  font-weight:650;
+.lock-mark {
+  position:absolute;
+  inset:0;
+  margin:auto;
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  background:rgb(20 22 30 / 82%);
+  color:white;
+  border-radius:50%;
 }
+.family-options button:disabled {color:var(--muted-foreground)}

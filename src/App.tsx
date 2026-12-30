@@ -22,7 +22,7 @@ import {motion, MotionConfig} from "motion/react"
 import {Sun, Moon, Maximize2} from "lucide-react"
 import {Toaster} from "sonner"
 import {useEffect,useMemo,useRef,useState,type ReactNode} from "react"
-import {Grid2X2,Layers,Calculator,History,Search,Plus,Minus,ArrowUpRight,ArrowRight,ArrowDownToLine,Upload,Package,Boxes,AlertTriangle,Check,Trash2,Settings2,ExternalLink,ChevronsUpDown,ShoppingCart,X,PanelLeft,House,ChevronRight,Info,Database,Printer,SlidersHorizontal,CheckCircle2} from "lucide-react"
+import {LockKeyhole,Grid2X2,Layers,Calculator,History,Search,Plus,Minus,ArrowUpRight,ArrowRight,ArrowDownToLine,Upload,Package,Boxes,AlertTriangle,Check,Trash2,Settings2,ExternalLink,ChevronsUpDown,ShoppingCart,X,PanelLeft,House,ChevronRight,Info,Database,Printer,SlidersHorizontal,CheckCircle2} from "lucide-react"
 import {toast} from "sonner"
 import {Button} from "@/components/ui/button"
 import {Card,CardContent,CardHeader,CardTitle,CardDescription} from "@/components/ui/card"
@@ -232,15 +232,14 @@ function control(id:string){
  }).sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="weight"?
    ("cg" in b?b.cg:-1)-("cg" in a?a.cg:-1):a.n-b.n)
  const visibleFamilies=families.filter(group=>group.some(n=>inRegion(n,region)))
- const pendingLabel=t("Receta pendiente","Recipe pending")
- const n3dCatalog="https://www.n3dmelbourne.com/designs?category=character"
+ const lockedLabel=t("Bloqueado · Sin receta","Locked · No recipe")
  const inventory=Object.entries(colors).filter(([id,c])=>{
 const key=normalize(invQuery)
   return (!key||normalize(c.name+" "+c.es+" "+c.code).includes(key))&&(invSeries==="all"||invSeries===c.series)&&(invStatus==="all"||!!owned[id]===(invStatus==="in"))
  }).sort(([,a],[,b])=>a.name.localeCompare(b.name))
  function add(m:Model,quantity=1){setState(s=>({...s,order:{...s.order,[m.n]:Math.min(9999,(s.order[m.n]||0)+quantity)}}));toast.success(m.name+" "+tr("añadido al lote"))}
  const detailScroll=useRef<HTMLDivElement>(null)
- function openModel(m:Entry){detailScroll.current?.scrollTo(0,0);setDetailQty(1);setDetailId(m.n);setDetailOpen(true);if(m.n===18)setBlackWeight(state.pidgeotBlackCg?String(state.pidgeotBlackCg/100):"")}
+ function openModel(m:Entry){if(!hasRecipe(m))return;detailScroll.current?.scrollTo(0,0);setDetailQty(1);setDetailId(m.n);setDetailOpen(true);if(m.n===18)setBlackWeight(state.pidgeotBlackCg?String(state.pidgeotBlackCg/100):"")}
  function changeQuantity(n:number,quantity:number){setState(s=>{const order={...s.order};if(quantity===0)delete order[n];else order[n]=Math.min(9999,quantity);return {...s,order}})}
 
  const undoOrder=useRef<State["order"]|null>(null)
@@ -426,7 +425,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
         {r==="all"?t("Todas","All"):r} <small>{entries.filter(m=>inRegion(m.n,r)).length}</small>
       </button>)}
     </div>
-    {region==="Johto"&&<p className="region-note">{t("12 modelos con receta de N3D. Las 13 fichas pendientes muestran ilustraciones de PokéAPI y son solo para consulta.","12 models with N3D recipes. The 13 pending entries use PokéAPI illustrations and are for reference only.")}</p>}
+    {region==="Johto"&&previews.length>0&&<p className="region-note">{t("Los modelos sin receta están bloqueados hasta que se confirmen los filamentos y gramajes.","Models without a recipe are locked until filaments and weights are confirmed.")}</p>}
     <div className="catalog-search">
       <div className="search"><Search size={17}/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder={tr("Nombre o número")} aria-label={tr("Buscar Pokémon")}/></div>
       <Button variant="outline" className="filter-toggle" aria-pressed={filtersOpen} aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}><SlidersHorizontal/> {tr("Filtros")}</Button>
@@ -449,15 +448,15 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
       {(state.pricing?.currency!=="USD" || Object.values(state.costs??{}).some(r=>r.currency==="MXN")) && <ExchangeNote exchange={exchange}/>}
     </div>
     {catalog.length?<div className="model-grid">{catalog.map(m=>!("f" in m)?
-      <Card className="model-card species-card" style={primaryTypeStyle(m.n)} key={m.n}>
-        <button className="photo-button" aria-label={tr("Ver")+" "+m.name} onClick={()=>openModel(m)}>
+      <Card aria-disabled="true" className="model-card species-card" style={primaryTypeStyle(m.n)} key={m.n}>
+        <div className="photo-button">
           <Photo model={m}/><span className="photo-id">{dexNo(m.n)}</span>
-        </button>
+          <span className="lock-mark"><LockKeyhole aria-hidden="true" size={22}/></span>
+        </div>
         <CardContent>
-          <button className="model-name" onClick={()=>openModel(m)}>{m.name}<ArrowUpRight size={15}/></button>
+          <h3 className="model-name">{m.name}</h3>
           <PokemonTypes number={m.n}/>
-          <small>Johto · {pendingLabel}</small>
-          <Button variant="outline" className="full" size="sm" onClick={()=>openModel(m)}>{t("Ver ficha","View details")}</Button>
+          <small>{lockedLabel}</small>
         </CardContent>
       </Card>:<Card className="model-card" style={primaryTypeStyle(m.n)} key={m.n}><button className="photo-button" aria-label={tr("Ver")+" "+m.name} onClick={()=>openModel(m)}><Photo model={m}/>{m.tier!=="Unknown"&&<Tier model={m}/>}<span className="photo-id">{dexNo(m.n)}</span></button><CardContent><button className="model-name" onClick={()=>openModel(m)}>{m.name}<ArrowUpRight size={15}/></button><PokemonTypes number={m.n}/><button className={"card-status text-left "+(missing(m).length?"muted":"text-green")} onClick={()=>openModel(m)}>{missing(m).length===0?tr("✓ Tengo todos los colores"):missing(m).length===1?tr("Falta")+" "+(language==="en"?colors[missing(m)[0]].name:colors[missing(m)[0]].es):tr("Faltan")+" "+missing(m).length+" "+tr("colores")}</button><div className="model-meta"><div className="swatches" aria-label={tr("Filamentos")}>{Object.keys(m.n===18?{...m.f,"25":0}:m.f).map(id=><span key={id}><FilamentSample color={colors[id]}/></span>)}</div><span>{grams(m.cg)}{m.n===18&&!state.pidgeotBlackCg?"*":""}</span></div>{stock&&<strong className="stock-capacity">{t("Capacidad","Capacity")} · {capacity(m,stock,state.reserve)} {tr("piezas")}</strong>}<SaleBadge model={m} state={state} exchange={exchange} open={()=>openModel(m)}/><Button className="full" variant={state.order[m.n]?"secondary":"outline"} size="sm" onClick={()=>add(m)}><Plus size={15}/>{state.order[m.n]?tr("Otra ·")+" "+state.order[m.n]+" "+tr("en lote"):tr("Añadir al lote")}</Button></CardContent></Card>)}</div>:<Card><Empty icon={<Search size={24}/>} title={tr("Sin resultados")} description={tr("Prueba con otro nombre o cambia los filtros.")} action={<Button variant="outline" onClick={resetFilters}>{tr("Limpiar filtros")}</Button>}/></Card>}
    </>}
@@ -557,17 +556,16 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
    <Button onClick={()=>setReview(false)}>{tr("Volver al lote")}</Button>
  </DialogContent></Dialog>
  <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-  {entry&&<DialogContent className="detail-dialog" style={primaryTypeStyle(entry.n)}>
+  {detail&&<DialogContent className="detail-dialog" style={primaryTypeStyle(detail.n)}>
     <div className="product-scroll" ref={detailScroll}>
       <div className="detail-top">
         <div className="product-hero">
-          <ModelPreview model={entry}/>
-          {detail&&<Tier model={detail}/>}
+          <ModelPreview model={detail}/>
+          <Tier model={detail}/>
         </div>
         <div className="product-info">
-          <div className="product-meta"><PokemonTypes number={entry.n}/><span>{dexNo(entry.n)}</span></div>
-          <DialogTitle>{entry.name}</DialogTitle>
-          {detail?<>
+          <div className="product-meta"><PokemonTypes number={detail.n}/><span>{dexNo(detail.n)}</span></div>
+          <DialogTitle>{detail.name}</DialogTitle>
           <DialogDescription className="sr-only">{tr("Ficha del modelo y consumo por unidad.")}</DialogDescription>
           <dl className="product-stats">
             <div>
@@ -589,33 +587,30 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
             <a href={detail.url} target="_blank" rel="noreferrer">{tr("Ver diseño en N3D")} <ExternalLink size={14}/></a>
             {detail.maker&&<a href={detail.maker} target="_blank" rel="noreferrer">{tr("Abrir MakerWorld")} <ExternalLink size={14}/></a>}
           </div>
-          </>:<DialogDescription className="region-note">
-            Johto · {pendingLabel}. {t("Ilustración de PokéAPI. La foto del diseño, el acceso, los filamentos y el peso están pendientes de verificación en N3D.","PokéAPI illustration. Design photo, access, filaments and weight await N3D verification.")}
-          </DialogDescription>}
         </div>
       </div>
       <div className="detail-family">
         <div className="family-heading">
           <h3>{tr("Familia evolutiva")}</h3>
-          <button aria-label={tr("Ver familia en catálogo")} onClick={()=>{setRegion("all");setAvailability("all");setFamilyFilter(families.find(g=>g.includes(entry.n))||[entry.n]);setCategory("all");setQuery("");setDetailOpen(false);go("catalog")}}>
+          <button aria-label={tr("Ver familia en catálogo")} onClick={()=>{setRegion("all");setAvailability("all");setFamilyFilter(families.find(g=>g.includes(detail.n))||[detail.n]);setCategory("all");setQuery("");setDetailOpen(false);go("catalog")}}>
             {tr("Ver familia")} <ArrowRight size={15}/>
           </button>
         </div>
         <div className="family-options">
-          {(families.find(g=>g.includes(entry.n))||[entry.n]).map(n=>
-            <button key={n} aria-pressed={n===entry.n} onClick={()=>{if(n!==entry.n)openModel(modelById[n])}}>
+          {(families.find(g=>g.includes(detail.n))||[detail.n]).map(n=>
+            <button key={n} aria-pressed={n===detail.n} disabled={!hasRecipe(modelById[n])}
+              aria-label={hasRecipe(modelById[n])?undefined:modelById[n].name+" · "+lockedLabel}
+              onClick={()=>{if(n!==detail.n)openModel(modelById[n])}}>
               <span aria-hidden="true"><Photo model={modelById[n]}/></span>{modelById[n].name}
+              {!hasRecipe(modelById[n])&&<LockKeyhole size={15} aria-hidden="true"/>}
             </button>)}
         </div>
       </div>
-  {detail&&<>
   <SaleDetail model={detail} state={state} setState={setState} exchange={exchange}/>
   {detail.n===18&&<><div className="warning"><AlertTriangle size={17}/> {tr("N3D omite el peso del negro.")} {state.pidgeotBlackCg?tr("Se usa tu peso personalizado."):tr("Total parcial.")}</div><div className="field"><Label htmlFor="blackWeight">{tr("Negro por pieza (g) según tu laminador")}</Label><div className="flex gap-2"><Input id="blackWeight" type="number" step=".01" min=".01" placeholder={tr("Peso por confirmar")} value={blackWeight} onChange={e=>setBlackWeight(e.target.value)}/><Button variant="outline" disabled={!Number.isFinite(Number(blackWeight))||Number(blackWeight)<.01||Number(blackWeight)>100000} onClick={()=>{const cg=Math.round(Number(blackWeight)*100);setState(s=>({...s,pidgeotBlackCg:cg}));toast.success(tr("Peso personalizado guardado"))}}>{tr("Guardar")}</Button></div></div></>}{detail.n===58&&<div className="warning"><AlertTriangle size={17}/> {tr("N3D indica acceso gratuito y también muestra un aviso de pago. Consulta MakerWorld.")}</div>}
 <div className="small">{missing(detail).length?tr("Te falta ·")+" "+missing(detail).map(id=>(language==="en"?colors[id].name:colors[id].es)).join(", "):tr("✓ Tienes todos los colores")}</div>  <div className="detail-materials"><Label>{tr("Materiales por unidad")}</Label>{Object.entries(detail.f).sort((a,b)=>b[1]-a[1]).map(([id,cg])=><div key={id} className="detail-color"><div className="color-cell"><FilamentSample color={colors[id]}/><div><strong>{colors[id].name}</strong><small>{colors[id].series} · {colors[id].code}</small></div></div><strong>{grams(cg)}</strong><div>{control(id)}<ShopLinks color={colors[id]}/></div></div>)}</div>
-    </>}
     </div>
     <footer className="product-actions">
-      {detail?<>
       <div className="product-total">
         {detail.n===18&&!state.pidgeotBlackCg?tr("Peso parcial"):tr("Peso total")}
         <strong>{grams(detail.cg*detailQty)}</strong>
@@ -625,7 +620,6 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
         {tr("Añadir al lote")}
         {detailQty>1&&<small>{grams(detail.cg*detailQty)}{detail.n===18&&!state.pidgeotBlackCg?" · "+tr("Peso parcial"):""}</small>}
       </Button>
-      </>:<a className="region-source" href={n3dCatalog} target="_blank" rel="noreferrer">{t("Ver catálogo de N3D","View N3D catalog")} <ExternalLink size={16}/></a>}
     </footer>
   </DialogContent>}
  </Dialog>
