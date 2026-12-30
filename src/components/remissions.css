@@ -1,0 +1,36 @@
+.remissions {display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,35%);gap:20px;align-items:start}
+.dispatch-panel {border-radius:20px;padding:24px;background:var(--card);border:1px solid var(--border);min-width:0}
+.dispatch-panel header,.dispatch-panel form,.dispatch-panel dl div,.dispatch-cost,.dispatch-edit {display:flex;align-items:center;gap:12px;justify-content:space-between}
+.dispatch-panel header {flex-wrap:wrap}
+.dispatch-panel h2 {font-size:21px;font-weight:700;letter-spacing:-.03em}
+.dispatch-panel h3 {font-weight:650;margin-block:24px 8px}
+.dispatch-panel p {font-size:14px;color:var(--muted-foreground);margin-block:6px}
+.dispatch-panel form {align-items:end;margin-block:24px}
+.dispatch-panel label {display:grid;gap:6px;min-width:0;font-size:13px}
+.dispatch-panel label:first-child,.dispatch-cost>span:nth-child(2) {flex:1}
+.dispatch-panel select,.dispatch-panel input {font-size:16px;min-width:0;width:100%;height:44px;border:1px solid var(--border);border-radius:10px;padding-inline:10px;background:var(--background)}
+.dispatch-panel input {width:80px}
+.dispatch-panel [data-slot=button] {min-height:44px}
+.dispatch-item {display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center}
+.dispatch-item,.dispatch-cost {padding-block:12px;border-top:1px solid var(--border);font-variant-numeric:tabular-nums}
+.dispatch-edit {gap:4px}
+.dispatch-summary {position:sticky;top:80px}
+.dispatch-summary img {width:136px;background:white;padding:8px;border-radius:8px}
+.dispatch-summary header {border-bottom:2px solid #83c84f;padding-bottom:16px;margin-bottom:16px;font-size:13px}
+.dispatch-summary dl {margin-block:18px;font-size:15px;font-variant-numeric:tabular-nums}
+.dispatch-summary dl div {padding:6px 0;flex-wrap:wrap}
+.dispatch-summary dl div:last-child {border-top:1px solid var(--border);font-size:19px;font-weight:700;margin-top:8px}
+.dispatch-summary>button {width:100%;margin-block:5px}
+@media(max-width:1150px){
+  .remissions {grid-template-columns:minmax(0,1fr)}
+  .dispatch-summary {position:static}
+}
+@media(max-width:640px){
+  .dispatch-panel {padding:16px}
+  .dispatch-panel form {display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .dispatch-panel form button {grid-column:1/-1}
+  .dispatch-item {grid-template-columns:1fr auto}
+  .dispatch-item>div:first-child {grid-column:1/-1}
+  .dispatch-edit {grid-column:2}
+  .dispatch-cost {font-size:13px;flex-wrap:wrap;gap:8px}
+}

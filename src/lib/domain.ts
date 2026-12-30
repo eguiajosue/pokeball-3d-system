@@ -1,3 +1,4 @@
+import { deliverySchema, recipesSchema, prepareDelivery, type Delivery } from "./delivery.ts"
 import { tr } from "./i18n.ts"
 import { readCosts, pricingSchema, type Pricing, type Purchase } from "./pricing.ts"
 import { readWorkshop, type Workshop } from "./workshop.ts"
@@ -11,7 +12,7 @@ export const dexNo=(n:number)=>"#"+String(n).padStart(3,"0")
 export const format=(n:number,digits=2)=>new Intl.NumberFormat(tr("es-MX"),{maximumFractionDigits:digits}).format(n)
 export const grams=(cg:number)=>format(cg/100)+" g"
 export type Owned=Record<string,boolean>
-export type Movement={id:string;date:string;title:string;changes:Record<string,number>;pieces?:number}
+export type Movement={id:string;date:string;title:string;changes:Record<string,number>;pieces?:number;delivery?:Delivery;recipes?:Pick<Delivery["rows"][number],"n"|"qty"|"f">[]}
 export type State={version:2;pricing?:Pricing;costs?:Record<string,Purchase>;workshop?:Workshop;enabledPairs?:string[];owned:Owned;order:Order;reserve:number;movements:Movement[];pidgeotBlackCg?:number}
 export const initialState:State={version:2,owned:{},order:{},reserve:10,movements:[]}
 export const missingFor=(m:Model,owned:Owned)=>Object.keys(m.n===18?{...m.f,"25":0}:m.f).filter(id=>!owned[id])
@@ -34,10 +35,12 @@ export function calculate(models:Model[],order:Order,reserve:number,owned:Owned)
  const sum=(key:"base"|"required"|"grossRolls")=>rows.reduce((a,r)=>a+r[key],0)
  return {pieces,rows,base:sum("base"),required:sum("required"),grossRolls:sum("grossRolls"),missing:rows.filter(r=>!r.have).length,incomplete}
 }
-export function registerProduction(state:State,models:Model[]):State{
+export function registerProduction(state:State,models:Model[],rate?:number):State{
  const calc=calculate(models,state.order,state.reserve,state.owned)
  if(!calc.pieces||calc.missing||calc.incomplete)throw Error(tr("Revisa los colores y gramajes del lote."))
- const record={id:crypto.randomUUID(),date:new Date().toISOString(),title:models.filter(m=>state.order[m.n]).map(m=>m.name+" × "+state.order[m.n]).join(", "),pieces:calc.pieces,changes:Object.fromEntries(calc.rows.map(r=>[r.id,-r.required]))}
+ const {delivery}=prepareDelivery(models,state.order,state,rate)
+ const recipes=delivery?undefined:models.filter(m=>state.order[m.n]).map(m=>({n:m.n,qty:state.order[m.n],f:m.f}))
+ const record={delivery,recipes,id:crypto.randomUUID(),date:new Date().toISOString(),title:models.filter(m=>state.order[m.n]).map(m=>m.name+" × "+state.order[m.n]).join(", "),pieces:calc.pieces,changes:Object.fromEntries(calc.rows.map(r=>[r.id,-r.required]))}
  return {...state,order:{},movements:[record,...state.movements].slice(0,500)}
 }
 export function validateState(raw:unknown,modelIds:Set<string>,colorIds:Set<string>):State{
@@ -57,6 +60,12 @@ export function validateState(raw:unknown,modelIds:Set<string>,colorIds:Set<stri
  for(const [id,v] of Object.entries(s.order))if(!modelIds.has(id)||!Number.isInteger(v)||v<1||v>9999)throw Error(tr("Cantidad inválida"))
  if(s.movements.length>500)throw Error(tr("Historial inválido"))
  for(const m of s.movements)if(!m||typeof m.id!=="string"||typeof m.title!=="string"||!Number.isFinite(Date.parse(m.date))||!m.changes||typeof m.changes!=="object"||Array.isArray(m.changes)||Object.entries(m.changes).some(([id,v])=>!colorIds.has(id)||!Number.isSafeInteger(v)||Math.abs(v)>MAX_CG))throw Error(tr("Movimiento inválido"))
+ for(const m of s.movements){
+   if(m.delivery===undefined && m.recipes===undefined)continue
+   const rows=m.delivery!==undefined?deliverySchema.parse(m.delivery).rows:recipesSchema.parse(m.recipes)
+   if(rows.some(r=>!modelIds.has(String(r.n))||!Object.keys(r.f).length||Object.keys(r.f).some(id=>!colorIds.has(id))) ||
+      rows.reduce((sum,r)=>sum+r.qty,0)!==m.pieces)throw Error(tr("Historial inválido"))
+ }
  if (s.enabledPairs !== undefined && (!Array.isArray(s.enabledPairs) ||
      s.enabledPairs.some(key => typeof key !== "string" || !/^\d+-\d+$/.test(key) ||
        !key.split("-").every(id => colorIds.has(id))))) throw Error(tr("Sustituciones inválidas"))

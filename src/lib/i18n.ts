@@ -1,4 +1,6 @@
 const english = {
+  "Remisiones":"Delivery notes",
+  "Genera los dos comprobantes de entrega en PDF.":"Generate both delivery documents as PDFs.",
   "Barra lateral":"Sidebar",
   "Lote":"Batch",
   "Colores":"Colors",
