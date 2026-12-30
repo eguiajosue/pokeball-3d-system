@@ -167,6 +167,7 @@ h1 {font-size:var(--page-title);line-height:1.2;font-weight:800}
 .warning + .home {margin-top:0}
 .home {margin-top:calc(-1 * var(--header-height))}
 .studio-cover {
+  overflow:clip;
   position:relative;
   isolation:isolate;
   display:grid;
@@ -513,4 +514,8 @@ h1 {font-size:var(--page-title);line-height:1.2;font-weight:800}
   .language-panel {padding:16px}
   .language-panel>div {width:100%}
   .language-panel button {flex:1}
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-photo, .model-preview img {transform:none !important}
 }

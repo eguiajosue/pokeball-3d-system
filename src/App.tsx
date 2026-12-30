@@ -1,3 +1,4 @@
+import {parallax} from "./lib/parallax"
 import {InfiniteResults} from "./components/InfiniteResults"
 import {Photo} from "./components/ModelPhoto"
 import {ModelPicker} from "./components/ModelPicker"
@@ -86,7 +87,7 @@ function FilamentModels({id, recipes, openModel}: {
 function ModelPreview({model}:{model:Entry}) {
  const [open,setOpen]=useState(false)
  return <>
-   <button className="model-preview" aria-label={tr("Ampliar imagen de")+" "+model.name} onClick={()=>setOpen(true)}>
+   <button ref={parallax} className="model-preview" aria-label={tr("Ampliar imagen de")+" "+model.name} onClick={()=>setOpen(true)}>
      <Photo model={model}/><Maximize2 size={20}/>
    </button>
    <Dialog open={open} onOpenChange={setOpen}>
@@ -360,7 +361,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
    {page==="remissions"&&<Remissions key={dispatch.key} source={dispatch.source} state={state} setState={setState}
       models={models} exchange={exchange} openPidgeot={()=>openModel(modelById[18])} reset={()=>startDelivery()}/>}
    {page==="dashboard"&&<>
-    <section className="studio-cover">
+    <section ref={parallax} className="studio-cover">
       <LoadingImage className="studio-photo" src={studioImage} alt="" fetchPriority="high"/>
       <div className="studio-intro">
         <div className="studio-kicker">{tr("Pokédex Nacional")}</div>
