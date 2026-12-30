@@ -1,4 +1,5 @@
 const english = {
+  "Acceso por confirmar": "Access unconfirmed",
   "Inventario":"Inventory",
   "Precio ajustado":"Adjusted price",
   "Redondear precio":"Round price",

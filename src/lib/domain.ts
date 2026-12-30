@@ -4,7 +4,7 @@ import { deliverySchema, recipesSchema, prepareDelivery, type Delivery } from ".
 import { tr } from "./i18n.ts"
 import { readCosts, pricingSchema, type Pricing, type Purchase } from "./pricing.ts"
 import { readWorkshop, type Workshop } from "./workshop.ts"
-export type Model = {n:number;name:string;url:string;cg:number;f:Record<string,number>;tier:"Free"|"Round"|"Welcome";maker?:string}
+export type Model = {n:number;name:string;url:string;cg:number;f:Record<string,number>;tier:"Free"|"Round"|"Welcome"|"Unknown";maker?:string}
 export type Color = {id:number; name:string;es:string;series:string;code:string;hex:string;url:string;kind?:string;bb?:string;search:string}
 export type Order = Record<string,number>
 export const MAX_CG=1e10
@@ -17,7 +17,7 @@ export type Movement={id:string;date:string;title:string;changes:Record<string,n
 export type State={version:2;stock?:Stock;adjustments?:Adjustments;pricing?:Pricing;costs?:Record<string,Purchase>;workshop?:Workshop;owned:Owned;order:Order;reserve:number;movements:Movement[];pidgeotBlackCg?:number}
 export const initialState:State={version:2,owned:{},order:{},reserve:10,movements:[]}
 export const missingFor=(m:Model,owned:Owned)=>Object.keys(m.n===18?{...m.f,"25":0}:m.f).filter(id=>!owned[id])
-export const tierLabel=(t:Model["tier"])=>t==="Free"?tr("Gratis"):t==="Welcome"?tr("Suscripción"):tr("De pago")
+export const tierLabel=(t:Model["tier"])=>t==="Unknown"?tr("Acceso por confirmar"):t==="Free"?tr("Gratis"):t==="Welcome"?tr("Suscripción"):tr("De pago")
 export function calculate(models:Model[],order:Order,reserve:number,owned:Owned,stock?:Amounts){
  const demand:Record<string,number>={}
  let pieces=0

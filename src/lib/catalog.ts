@@ -7,14 +7,15 @@ export const colors=source.colors as Record<string,Color>
 export const families=regionalFamilies(source.families)
 // Entries without a verified N3D recipe stay outside production, pricing and order validation.
 export const previews=johto.filter(m=>!(String(m.n) in source.models))
-const illustrations=import.meta.glob<string>("../data/johto/*.png",{import:"default"})
+const illustrations=import.meta.glob<string>("../data/johto/*.{png,webp}",{import:"default"})
 export const modelById=Object.fromEntries(models.map(m=>[m.n,m]))
 export const modelIds=new Set(models.map(m=>String(m.n)))
 export const colorIds=new Set(Object.keys(colors))
 const imageModules=import.meta.glob<Record<string,string>>("../data/images-*.json",{import:"default"})
 const imageCache=new Map<number,Promise<Record<string,string>>>()
 export function loadImage(n:number){
- if(illustrations[`../data/johto/${n}.png`])return illustrations[`../data/johto/${n}.png`]()
+ const asset=illustrations[`../data/johto/${n}.webp`]??illustrations[`../data/johto/${n}.png`]
+ if(asset)return asset()
  const group=Math.floor((n-1)/10)
  if(!imageCache.has(group))imageCache.set(group,imageModules[`../data/images-${String(group).padStart(2,"0")}.json`]())
  return imageCache.get(group)!.then(d=>d[n])

@@ -5,6 +5,7 @@ import {calculate,initialState,missingFor,registerProduction,validateState,type 
 const data=JSON.parse(fs.readFileSync(new URL("../src/data/catalog.json",import.meta.url),"utf8"))
 const models=Object.values(data.models) as Model[]
 test("Kanto: 151 modelos, 47 colores, 14 gratuitos, sumas y rollos originales",()=>{
+ const models=(Object.values(data.models) as Model[]).filter(m=>m.n<=151)
  assert.equal(models.length,151);assert.equal(Object.keys(data.colors).length,47)
  assert.equal(models.filter(m=>m.tier==="Free").length,14)
  const order=Object.fromEntries(models.map(m=>[m.n,1]))
@@ -55,4 +56,15 @@ test("Restaurar preferencias antiguas conserva el historial y exige el color ori
  assert.equal(rows.find(row=>row.id==="30")?.base,209)
  assert.equal(rows.find(row=>row.id==="30")?.have,false)
  assert.equal(rows.some(row=>row.id==="29"),false)
+})
+
+test("Johto: lote de 12 recetas sin reserva y recuperación de historial",()=>{
+ const johto=models.filter(m=>m.n>=152)
+ const order=Object.fromEntries(johto.map(m=>[m.n,1]))
+ assert.equal(johto.length,12)
+ const calc=calculate(models,order,0,{})
+ assert.equal(calc.base,115258)
+ const state=registerProduction({...initialState,order,owned:Object.fromEntries(calc.rows.map(r=>[r.id,true]))},models)
+ const restored=validateState(state,new Set(Object.keys(data.models)),new Set(Object.keys(data.colors)))
+ assert.equal(restored.movements[0].pieces,12)
 })
