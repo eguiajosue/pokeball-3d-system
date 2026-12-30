@@ -58,13 +58,14 @@ test("Restaurar preferencias antiguas conserva el historial y exige el color ori
  assert.equal(rows.some(row=>row.id==="29"),false)
 })
 
-test("Johto: lote de 12 recetas sin reserva y recuperación de historial",()=>{
- const johto=models.filter(m=>m.n>=152)
- const order=Object.fromEntries(johto.map(m=>[m.n,1]))
- assert.equal(johto.length,12)
+for(const [region,start,end,count,total] of [["Johto",152,176,12,115258],["Hoenn",252,286,7,72687]] as const)
+test(`${region}: lote de ${count} recetas sin reserva y recuperación de historial`,()=>{
+ const batch=models.filter(m=>m.n>=start&&m.n<=end)
+ const order=Object.fromEntries(batch.map(m=>[m.n,1]))
+ assert.equal(batch.length,count)
  const calc=calculate(models,order,0,{})
- assert.equal(calc.base,115258)
+ assert.equal(calc.base,total)
  const state=registerProduction({...initialState,order,owned:Object.fromEntries(calc.rows.map(r=>[r.id,true]))},models)
  const restored=validateState(state,new Set(Object.keys(data.models)),new Set(Object.keys(data.colors)))
- assert.equal(restored.movements[0].pieces,12)
+ assert.equal(restored.movements[0].pieces,count)
 })

@@ -4,16 +4,16 @@ import type { Model, State, Order } from "./domain.ts"
 
 const cents = z.number().int().nonnegative()
 const recipeSchema = z.object({
-  n:z.number().int().min(1).max(176), qty:z.number().int().min(1).max(9999),
+  n:z.number().int().min(1).max(286), qty:z.number().int().min(1).max(9999),
   f:z.record(z.string(),z.number().int().positive().max(1e10)),
 })
-export const recipesSchema=z.array(recipeSchema).min(1).max(176)
+export const recipesSchema=z.array(recipeSchema).min(1).max(286)
 const rowSchema=recipeSchema.extend({
   cost:cents, price:cents, suggested:cents.optional()
 })
 export const deliverySchema = z.object({
   currency:z.enum(["MXN","USD"]), method:z.enum(["margin","markup"]),
-  profit:z.number().min(0).max(1000), rows:z.array(rowSchema).min(1).max(176)
+  profit:z.number().min(0).max(1000), rows:z.array(rowSchema).min(1).max(286)
 })
 export type Delivery = z.infer<typeof deliverySchema>
 export type DocumentData = Delivery & {folio:string;date:string}

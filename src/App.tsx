@@ -1,4 +1,4 @@
-import {hasRecipe,inRegion,matchesEntry,type Entry,type Region} from "./lib/regions"
+import {regions,hasRecipe,inRegion,matchesEntry,type Entry,type Region} from "./lib/regions"
 import {previews} from "./lib/catalog"
 import {StockPage,StockSwitch,t} from "./components/Stock"
 import {StockProduction} from "./components/StockProduction"
@@ -41,7 +41,7 @@ const WorkshopSettings = lazy(()=>import("@/components/Planner").then(module=>({
 
 type Page="stock"|"requests"|"remissions"|"dashboard"|"catalog"|"inventory"|"calculator"|"planner"|"history"|"settings"
 const navigationItems=()=>[{id:"dashboard",label:tr("Inicio"),icon:House},{id:"catalog",label:tr("Catálogo"),icon:Grid2X2},{id:"inventory",label:tr("Filamentos"),icon:Layers},{id:"stock",label:tr("Inventario"),icon:Package},{id:"calculator",label:tr("Calculadora"),icon:Calculator},{id:"planner",label:tr("Placas y AMS"),icon:Printer},{id:"requests",label:tr("Solicitud de colores"),icon:ClipboardList},{id:"remissions",label:tr("Remisiones"),icon:FileText},{id:"history",label:tr("Historial"),icon:History},{id:"settings",label:tr("Configuración"),icon:Settings}] as const
-const pageTitles=():Record<Page,[string,string]>=>({stock:[tr("Inventario"),t("Control de rollos y pesajes de filamento.","Filament spools and weight checks.")],requests:[tr("Solicitud de colores"),tr("Selecciona las Pokébolas y los filamentos que debe comprar Contabilidad.")],remissions:[tr("Remisiones"),tr("Genera los dos comprobantes de entrega en PDF.")],dashboard:[tr("Panel de control"),tr("Planifica tu próxima impresión y controla tus materiales.")],catalog:[tr("Catálogo de Pokébolas"),tr("Kanto #001–151 · Johto #152–176")],inventory:[tr("Inventario de filamentos"),tr("Marca los colores que tienes para descubrir qué modelos puedes imprimir.")],calculator:[tr("Calculadora de producción"),tr("Combina modelos y calcula materiales, faltantes y rollos.")],planner:[tr("Placas y AMS"),tr("Deshabilitado")],settings:[tr("Configuración"),tr("Define cómo cotizar tus Pokébolas y organiza el taller.")],history:[tr("Historial de movimientos"),tr("Consulta los lotes registrados y sus consumos estimados.")]})
+const pageTitles=():Record<Page,[string,string]>=>({stock:[tr("Inventario"),t("Control de rollos y pesajes de filamento.","Filament spools and weight checks.")],requests:[tr("Solicitud de colores"),tr("Selecciona las Pokébolas y los filamentos que debe comprar Contabilidad.")],remissions:[tr("Remisiones"),tr("Genera los dos comprobantes de entrega en PDF.")],dashboard:[tr("Panel de control"),tr("Planifica tu próxima impresión y controla tus materiales.")],catalog:[tr("Catálogo de Pokébolas"),tr("Kanto #001–151 · Johto #152–176 · Hoenn #252–286")],inventory:[tr("Inventario de filamentos"),tr("Marca los colores que tienes para descubrir qué modelos puedes imprimir.")],calculator:[tr("Calculadora de producción"),tr("Combina modelos y calcula materiales, faltantes y rollos.")],planner:[tr("Placas y AMS"),tr("Deshabilitado")],settings:[tr("Configuración"),tr("Define cómo cotizar tus Pokébolas y organiza el taller.")],history:[tr("Historial de movimientos"),tr("Consulta los lotes registrados y sus consumos estimados.")]})
 const storageKey="pokeball-studio-v2"
 function loadState():State {try{const s=localStorage.getItem(storageKey)??localStorage.getItem("pokeball-studio-v1");return s?validateState(JSON.parse(s),modelIds,colorIds):initialState}catch{return initialState}}
 function pageFromHash():Page{const p=location.hash.split("?")[0].replace(/^#\/?/,"");return p!=="planner" && navigationItems().some(n=>n.id===p)?p as Page:"dashboard"}
@@ -367,7 +367,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
     <section className="studio-cover">
       <LoadingImage className="studio-photo" src={studioImage} alt="" fetchPriority="high"/>
       <div className="studio-intro">
-        <div className="studio-kicker">{tr("Kanto y Johto")}</div>
+        <div className="studio-kicker">{tr("Kanto, Johto y Hoenn")}</div>
         <h1>{tr("Diseña tu")} <br/>{tr("próximo lote")}<span>.</span></h1>
         <p>{tr("Elige tus Pokébolas, calcula el filamento y organiza la impresión en tus máquinas.")}</p>
         <div className="studio-actions">
@@ -417,20 +417,20 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
    </>}
    {page==="catalog"&&<>
     <div className="region-picker" role="group" aria-label={t("Región","Region")}>
-      {(["all","Kanto","Johto"] as const).map(r=><button key={r} aria-pressed={r===region} onClick={()=>{
+      {regions.map(r=><button key={r} aria-pressed={r===region} onClick={()=>{
         setRegion(r)
-        if(r==="Johto")setCategory("all")
+        if(r!=="Kanto"&&r!=="all")setCategory("all")
         if(familyFilter&&!familyFilter.some(n=>inRegion(n,r)))setFamilyFilter(null)
       }}>
         {r==="all"?t("Todas","All"):r} <small>{entries.filter(m=>inRegion(m.n,r)).length}</small>
       </button>)}
     </div>
-    {region==="Johto"&&previews.length>0&&<p className="region-note">{t("Los modelos sin receta están bloqueados hasta que se confirmen los filamentos y gramajes.","Models without a recipe are locked until filaments and weights are confirmed.")}</p>}
+    {region!=="all"&&previews.some(m=>inRegion(m.n,region))&&<p className="region-note">{t("Los modelos sin receta están bloqueados hasta que se confirmen los filamentos y gramajes.","Models without a recipe are locked until filaments and weights are confirmed.")}</p>}
     <div className="catalog-search">
       <div className="search"><Search size={17}/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder={tr("Nombre o número")} aria-label={tr("Buscar Pokémon")}/></div>
       <Button variant="outline" className="filter-toggle" aria-pressed={filtersOpen} aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}><SlidersHorizontal/> {tr("Filtros")}</Button>
       <div className={"filter-fields "+(filtersOpen?"expanded":"")}>
-        {region!=="Johto"&&<SelectBox label={tr("Acceso al diseño")} value={category} onChange={setCategory} options={[["all",tr("Todos los diseños")],["free",tr("Gratuitos")],["paid",tr("De pago")]]}/>}
+        {(region==="all"||region==="Kanto")&&<SelectBox label={tr("Acceso al diseño")} value={category} onChange={setCategory} options={[["all",tr("Todos los diseños")],["free",tr("Gratuitos")],["paid",tr("De pago")]]}/>}
         <SelectBox label={tr("Familia")} value={String(familyFilter?.[0]??"all")} onChange={v=>setFamilyFilter(families.find(group=>group[0]===Number(v))??null)}
           options={[["all",tr("Todas las familias")],...visibleFamilies.map(([n]):[string,string]=>[String(n),tr("Familia de")+" "+modelById[n].name])]}/>
         <SelectBox label={tr("Ordenar modelos")} value={sort} onChange={setSort} options={[["number",tr("N.º Pokédex")],["name",tr("Nombre A–Z")],["weight",tr("Mayor consumo")]]}/>
@@ -441,7 +441,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
       <Button size="sm" variant="ghost" onClick={resetFilters}>{tr("Limpiar filtros")} <X/></Button>
     </div>}
 <div className="toolbar availability-filters"><div className="segments">{[["all",tr("Todos")],["ready",tr("Listos ·")+" "+ready.filter(m=>inRegion(m.n,region)).length],["one",tr("Falta un color")]].map(([v,t])=><Button key={v} size="sm" aria-pressed={availability===v} variant={availability===v?"default":"outline"} onClick={()=>setAvailability(v)}>{t}</Button>)}</div><Button variant="ghost" size="sm" onClick={()=>go("inventory")}>{tr("Mis colores ·")} {stocked}/47 <ArrowRight/></Button></div>
-<div className="result-line"><span aria-live="polite">{catalog.length} {region==="Johto"?t("fichas","entries"):tr("modelos")}</span>
+<div className="result-line"><span aria-live="polite">{catalog.length} {region!=="Kanto"?t("fichas","entries"):tr("modelos")}</span>
    <Button size="sm" variant="outline" onClick={()=>setBulk(true)}><Boxes/> {tr("Acciones de lote")}</Button>
  </div>
     <div className="price-guide"><button onClick={()=>{setSettingsTab("Precios");go("settings")}}><Settings size={16}/> {tr("Configurar precios")}</button>

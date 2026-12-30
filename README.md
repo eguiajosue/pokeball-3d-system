@@ -1,8 +1,10 @@
 # Pokéball Studio
 
-Sistema de producción 3D para los 151 modelos de Kanto de N3D Melbourne. React, TypeScript, Vite, Tailwind CSS y componentes New York de shadcn/ui (Radix UI).
+Sistema de producción 3D para los modelos de Kanto, Johto y Hoenn de N3D Melbourne. React, TypeScript, Vite, Tailwind CSS y componentes New York de shadcn/ui (Radix UI).
 
-El filtro regional incluye Kanto y Johto (#152–176). El archivo Johto-152-176-N3D.json del 30 de diciembre de 2026 aporta 12 recetas con fotos de N3D, sin reserva y con acceso por confirmar. Las otras 13 fichas están bloqueadas en el catálogo y en las familias evolutivas. Quedan fuera de lotes, precios e inventario. Los tipos e ilustraciones de referencia provienen de [PokéAPI](https://pokeapi.co/).
+El filtro regional incluye Kanto, Johto (#152–176) y Hoenn (#252–286). El archivo Johto-152-176-N3D.json del 30 de diciembre de 2026 aporta 12 recetas con fotos de N3D, sin reserva y con acceso por confirmar. Las otras 13 fichas están bloqueadas en el catálogo y en las familias evolutivas. Quedan fuera de lotes, precios e inventario. Los tipos e ilustraciones de referencia provienen de [PokéAPI](https://pokeapi.co/).
+
+Hoenn-252-286-N3D.json aporta siete recetas y sus fotos. Los otros 28 Pokémon de Hoenn quedan bloqueados hasta contar con sus recetas. El acceso gratuito o de pago está pendiente de confirmación.
 
 ## Desarrollo
 ```bash
