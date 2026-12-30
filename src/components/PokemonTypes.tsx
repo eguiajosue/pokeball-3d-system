@@ -24,13 +24,13 @@ function typeStyle(name: string) {
 }
 
 export function primaryTypeStyle(number: number) {
-  return typeStyle(types[number][0])
+  return types[number]?typeStyle(types[number][0]):undefined
 }
 
 export function PokemonTypes({ number }: { number: number }) {
   return (
     <span className="pokemon-types">
-      {types[number].map(name => (
+      {types[number]?.map(name => (
         <span key={name} style={typeStyle(name)}>{language==="en" ? englishTypes[name]??name : name}</span>
       ))}
     </span>

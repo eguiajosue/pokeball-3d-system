@@ -1,14 +1,14 @@
 import { tr } from "@/lib/i18n"
 import { useState, type ComponentProps } from "react"
 
-type ImageProps = ComponentProps<"img"> & { failed?: boolean }
+type ImageProps = ComponentProps<"img"> & { failed?: boolean; fallback?: string }
 
-export function LoadingImage({ src, alt, failed, className = "", ...props }: ImageProps) {
+export function LoadingImage({ src, alt, failed, fallback, className = "", ...props }: ImageProps) {
   const [loaded, setLoaded] = useState<string>()
   const [error, setError] = useState<string>()
   const unavailable = failed || (src && error === src)
   const pending = !unavailable && (!src || loaded !== src)
-  return <img {...props} src={src} alt={pending ? "" : unavailable ? tr("Imagen no disponible") : alt}
+  return <img {...props} src={unavailable?fallback:src} alt={pending ? "" : unavailable ? tr("Imagen no disponible") : alt}
     aria-busy={pending} className={className + (pending ? " skeleton" : "")}
     onLoad={() => setLoaded(src)} onError={() => setError(src)}/>
 }

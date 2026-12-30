@@ -1,10 +1,10 @@
 # Pokéball Studio
 
-Sistema de producción 3D para los modelos de Kanto, Johto y Hoenn de N3D Melbourne. React, TypeScript, Vite, Tailwind CSS y componentes New York de shadcn/ui (Radix UI).
+Sistema de producción 3D para las Pokébolas de N3D Melbourne. React, TypeScript, Vite, Tailwind CSS y componentes New York de shadcn/ui (Radix UI).
 
-El filtro regional incluye Kanto, Johto (#152–176) y Hoenn (#252–286). El archivo Johto-152-176-N3D.json del 30 de diciembre de 2026 aporta 12 recetas con fotos de N3D, sin reserva y con acceso por confirmar. Las otras 13 fichas están bloqueadas en el catálogo y en las familias evolutivas. Quedan fuera de lotes, precios e inventario. Los tipos e ilustraciones de referencia provienen de [PokéAPI](https://pokeapi.co/).
+El catálogo consolidado proviene de Pokebolas-N3D-Regiones (1).json del 30 de diciembre de 2026. Incluye 1.025 especies con número confirmado, Browt con número provisional, 97 megaevoluciones, 14 variantes, Missingno y dos anuncios sin número. El filtro de debut es independiente de los 26 lugares de aparición, cuyas listas pueden ser parciales y se solapan. Las 268 recetas completas se complementan con la de Pidgeot, que requiere confirmar el peso del negro. Las otras 871 fichas están bloqueadas.
 
-Hoenn-252-286-N3D.json aporta siete recetas y sus fotos. Los otros 28 Pokémon de Hoenn quedan bloqueados hasta contar con sus recetas. El acceso gratuito o de pago está pendiente de confirmación.
+Los identificadores internos en species.json son persistentes. Las formas y variantes usan sus propias claves a partir de 2001 y 3001, respectivamente. Para las futuras importaciones hay que conservar la correspondencia con key y nunca reasignar un identificador por orden de aparición. Los lotes, ajustes e historiales utilizan esos identificadores y la interfaz muestra el número de la especie base. Las fotos de los diseños son locales. Las ilustraciones de referencia adicionales se cargan bajo demanda desde [PokéAPI](https://github.com/PokeAPI/sprites), con un icono local de respaldo.
 
 ## Desarrollo
 ```bash
@@ -22,7 +22,7 @@ La calculadora admite varios modelos y cantidades. Suma el consumo por color ant
 El workflow `.github/workflows/pages.yml` ejecuta las pruebas, compila y publica el sitio. Activar **Settings → Pages → Build and deployment → Source → GitHub Actions** si aún no está habilitado. GitHub Pages en repositorios privados requiere un plan compatible. El sitio publicado puede ser público incluso con repo privado; el inventario permanece en cada navegador. La ruta relativa de Vite y la navegación por hash funcionan bajo el subdirectorio del repositorio.
 
 ## Datos
-151 fichas y 47 referencias de color, a partir del catálogo HTML facilitado por el usuario (28 dic 2026). Fotografías, diseños y gramajes de [N3D Melbourne](https://www.n3dmelbourne.com/designs). Enlaces a Bambu Lab y Best Buy; disponibilidad y precios pueden cambiar. El consumo real depende del perfil de impresión, purgas y soportes. Las imágenes de referencia no otorgan licencias para comercializar los diseños.
+El catálogo original de Kanto procede del HTML facilitado por el usuario (28 dic 2026). El inventario consolidado incluye 49 colores. Fotografías, diseños y gramajes de [N3D Melbourne](https://www.n3dmelbourne.com/designs). Enlaces a Bambu Lab y Best Buy; disponibilidad y precios pueden cambiar. El consumo real depende del perfil de impresión, purgas y soportes. Las imágenes de referencia no otorgan licencias para comercializar los diseños.
 
 ## Taller, placas y AMS
 

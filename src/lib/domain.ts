@@ -1,3 +1,4 @@
+import {baseNumber} from "./taxonomy.ts"
 import {allocate,balances,readStock,type Stock,type Amounts,type Plan} from "./stock.ts"
 import { readAdjustments, type Adjustments } from "./rounding.ts"
 import { deliverySchema, recipesSchema, prepareDelivery, type Delivery } from "./delivery.ts"
@@ -9,7 +10,11 @@ export type Color = {id:number; name:string;es:string;series:string;code:string;
 export type Order = Record<string,number>
 export const MAX_CG=1e10
 export const normalize=(s:string)=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/♀/g,"f").replace(/♂/g,"m").replace(/[^a-z0-9]/g,"")
-export const dexNo=(n:number)=>"#"+String(n).padStart(3,"0")
+export function dexNo(n:number){
+ const base=baseNumber(n)
+ if(base===null)return "—"
+ return "#"+String(base).padStart(3,"0")+(base===1026?"*":"")
+}
 export const format=(n:number,digits=2)=>new Intl.NumberFormat(tr("es-MX"),{maximumFractionDigits:digits}).format(n)
 export const grams=(cg:number)=>format(cg/100)+" g"
 export type Owned=Record<string,boolean>

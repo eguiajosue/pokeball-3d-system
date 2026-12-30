@@ -6,7 +6,7 @@ const data=JSON.parse(fs.readFileSync(new URL("../src/data/catalog.json",import.
 const models=Object.values(data.models) as Model[]
 test("Kanto: 151 modelos, 47 colores, 14 gratuitos, sumas y rollos originales",()=>{
  const models=(Object.values(data.models) as Model[]).filter(m=>m.n<=151)
- assert.equal(models.length,151);assert.equal(Object.keys(data.colors).length,47)
+ assert.equal(models.length,151);assert.equal(Object.keys(data.colors).length,49)
  assert.equal(models.filter(m=>m.tier==="Free").length,14)
  const order=Object.fromEntries(models.map(m=>[m.n,1]))
  const base=calculate(models,order,0,{})
@@ -41,7 +41,11 @@ test("Booleanos, migración y compatibilidad",()=>{
 })
 test("USA",()=>{
  for(const c of Object.values(data.colors) as any[]){
- const u=new URL(c.url);assert.equal(u.hostname,"us.store.bambulab.com");assert.ok(u.searchParams.get("id"));assert.equal(u.searchParams.get("skr"),"yes")
+ const u=new URL(c.url);assert.equal(u.hostname,"us.store.bambulab.com");if(["10604","11204"].includes(c.code)){
+   assert.equal(u.pathname,c.series==="PLA Matte"?"/products/pla-matte":"/products/pla-basic-filament")
+ }else{
+   assert.ok(u.searchParams.get("id"));assert.equal(u.searchParams.get("skr"),"yes")
+ }
  assert.equal(new URL(c.bb||c.search).hostname,"www.bestbuy.com");assert.ok(!c.mx)
  }
 })
