@@ -1,3 +1,5 @@
+import {Photo} from "./components/ModelPhoto"
+import {ModelPicker} from "./components/ModelPicker"
 import {regions,places,inRegion,baseNumber,matchesGroup,species} from "./lib/taxonomy"
 import {hasRecipe,matchesEntry,type Entry} from "./lib/regions"
 import {previews} from "./lib/catalog"
@@ -35,7 +37,7 @@ import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from "@/compo
 import {Table,TableBody,TableCell,TableHead,TableHeader,TableRow} from "@/components/ui/table"
 import {Progress} from "@/components/ui/progress"
 import {Label} from "@/components/ui/label"
-import {models as sourceModels,colors,loadImage,families,modelIds,colorIds} from "@/lib/catalog"
+import {models as sourceModels,colors,families,modelIds,colorIds} from "@/lib/catalog"
 import {missingFor,calculate,dexNo,format,grams,initialState,normalize,registerProduction,tierLabel,validateState,type State,type Model,type Color} from "@/lib/domain"
 
 const WorkshopSettings = lazy(()=>import("@/components/Planner").then(module=>({default:module.WorkshopSettings})).catch(()=>({default:()=> <Button onClick={()=>location.reload()}>{tr("Reintentar carga del taller")}</Button>})))
@@ -50,11 +52,6 @@ function download(name:string,content:string,mime:string){const url=URL.createOb
 function SelectBox({value,onChange,options,label,className=""}:{value:string;onChange:(v:string)=>void;options:[string,string][];label:string;className?:string}){return <Select value={value} onValueChange={onChange}><SelectTrigger aria-label={label} className={"select-box "+className}><SelectValue/></SelectTrigger><SelectContent>{options.map(([v,t])=><SelectItem key={v} value={v}>{t}</SelectItem>)}</SelectContent></Select>}
 const external=(url:string,label:string)=> <a href={url} target="_blank" rel="noreferrer" className="shop-link">{label}<ArrowUpRight size={12}/></a>
 function ShopLinks({color:c}:{color:Color}){return <div className="shop-links">{external(c.url,"Bambu Lab USA · "+(!c.kind?c.series:c.kind==="Rollo"?tr("Rollo"):tr("Recarga")))}{external(c.bb||c.search,c.bb?"Best Buy USA":tr("Buscar en Best Buy USA"))}</div>}
-function Photo({model,className=""}:{model:Entry;className?:string}){
- const [src,setSrc]=useState<string|null>()
- useEffect(()=>{let active=true;setSrc(undefined);loadImage(model.n).then(v=>{if(active)setSrc(v)}).catch(()=>{if(active)setSrc(null)});return()=>{active=false}},[model.n])
- return <LoadingImage fallback={import.meta.env.BASE_URL+"unknown.svg"} className={"model-image "+("f" in model?"":"species-art ")+className} failed={src===null} src={src??undefined} alt={("f" in model?tr("Pokébola de")+" ":"")+model.name} loading="lazy"/>
-}
 function FilamentModels({id, recipes, openModel}: {
   id: string
   recipes: Model[]
@@ -192,8 +189,8 @@ const [availability,setAvailability]=useState("all")
  const [invQuery,setInvQuery]=useState("")
  const [invSeries,setInvSeries]=useState("all")
  const [invStatus,setInvStatus]=useState("all")
- const [quickQuery,setQuickQuery]=useState("")
-const [draft,setDraft]=useState<Record<string,number>>({})
+ const [draft,setDraft]=useState<Record<string,number>>({})
+ const draftPieces=Object.values(draft).reduce((a,b)=>a+b,0)
 
  const inputFile=useRef<HTMLInputElement>(null)
  const [stockRevision,setStockRevision]=useState(0)
@@ -367,7 +364,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
            </motion.span>
          </button>
          <button className="phone-settings" aria-label={tr("Configuración")} aria-current={page==="settings"?"page":undefined} onClick={()=>go("settings")}><Settings size={21}/></button>
-         <button className="quick-add" aria-label={tr("Agregar al lote")} onClick={()=>{setQuick(true);setDraft({});setQuickQuery("")}}>
+         <button className="quick-add" aria-label={tr("Agregar al lote")} onClick={()=>{setQuick(true);setDraft({})}}>
            <Plus size={18}/> <span>{tr("Agregar al lote")}</span>
          </button>
        </div>
@@ -421,7 +418,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
     <div className="main">
     <Button className="mb-4" variant="outline" onClick={()=>startDelivery()}><FileText/>{tr("Remisiones")}</Button>
     <div className="dashboard-grid">
-     <Card><CardHeader className="card-heading-row"><div><CardTitle className="card-title">{tr("Lote en preparación")}</CardTitle><CardDescription>{calc.pieces?calc.pieces+" "+tr("piezas ·")+" "+grams(calc.required)+" "+tr("con reserva"):tr("Todavía no tienes diseños en el lote.")}</CardDescription></div><Button variant="ghost" size="sm" onClick={()=>go("calculator")}>{tr("Ver lote")} <ArrowRight size={15}/></Button></CardHeader><CardContent>{selected.length?selected.slice(0,4).map(m=><div className="mini-row" key={m.n}><Photo model={m}/><div><strong>{m.name}</strong><PokemonTypes number={m.n}/><small>{dexNo(m.n)} · {grams(m.cg)} {tr("por pieza")}</small></div><Badge variant="secondary">× {state.order[m.n]}</Badge></div>):<Empty icon={<Package size={26}/>} title={tr("Sin modelos seleccionados")} description={tr("Agrega uno o varios diseños para empezar a calcular.")} action={<Button variant="outline" onClick={()=>{setQuick(true);setDraft({});setQuickQuery("")}}><Plus size={16}/> {tr("Añadir modelo")}</Button>}/>}</CardContent></Card>
+     <Card><CardHeader className="card-heading-row"><div><CardTitle className="card-title">{tr("Lote en preparación")}</CardTitle><CardDescription>{calc.pieces?calc.pieces+" "+tr("piezas ·")+" "+grams(calc.required)+" "+tr("con reserva"):tr("Todavía no tienes diseños en el lote.")}</CardDescription></div><Button variant="ghost" size="sm" onClick={()=>go("calculator")}>{tr("Ver lote")} <ArrowRight size={15}/></Button></CardHeader><CardContent>{selected.length?selected.slice(0,4).map(m=><div className="mini-row" key={m.n}><Photo model={m}/><div><strong>{m.name}</strong><PokemonTypes number={m.n}/><small>{dexNo(m.n)} · {grams(m.cg)} {tr("por pieza")}</small></div><Badge variant="secondary">× {state.order[m.n]}</Badge></div>):<Empty icon={<Package size={26}/>} title={tr("Sin modelos seleccionados")} description={tr("Agrega uno o varios diseños para empezar a calcular.")} action={<Button variant="outline" onClick={()=>{setQuick(true);setDraft({})}}><Plus size={16}/> {tr("Añadir modelo")}</Button>}/>}</CardContent></Card>
      <Card className="overview"><CardHeader><CardTitle className="card-title">{tr("Estado del inventario")}</CardTitle><CardDescription>{tr("Disponibilidad de los 49 colores")}</CardDescription></CardHeader><CardContent><div className="availability"><span>{stocked}<small> / 49</small></span><Badge variant="outline" className="muted">{format(stocked/49*100,0)} %</Badge></div><Progress value={stocked/49*100}/>{ready.length>0&&<Button onClick={showReady}>{tr("Tengo todos los colores ·")} {ready.length} <ArrowRight/></Button>}<Button variant={ready.length?"outline":"default"} onClick={()=>go("inventory")}>{tr("Marcar mis colores")}</Button><small className="muted">{tr("La coincidencia se calcula por color. Comprueba los gramos antes de imprimir.")}</small></CardContent></Card>
     </div>
     <div className="dashboard-grid">
@@ -515,7 +512,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
    </>}
    {page==="calculator"&&<>
     {!calc.pieces?<Card><Empty icon={<Package size={26}/>} title={tr("Tu lote está vacío")} description={tr("Elige modelos y cantidades para calcular los materiales.")} action={<div className="flex flex-wrap gap-2 justify-center">
-      <Button onClick={()=>{setQuick(true);setDraft({});setQuickQuery("")}}><Plus/> {tr("Agregar modelos")}</Button>
+      <Button onClick={()=>{setQuick(true);setDraft({})}}><Plus/> {tr("Agregar modelos")}</Button>
       <Button variant="outline" onClick={()=>go("catalog")}>{tr("Explorar catálogo")}</Button>
       <Button variant="ghost" onClick={()=>setBulk(true)}>{t("Colección con receta","Collection with recipes")}</Button>
     </div>}/></Card>:<>
@@ -528,7 +525,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
     </section>
     <div className="calc-layout">
      <div className="calc-main">
-      <Card><CardHeader className="card-heading-row"><div><CardTitle className="card-title">{tr("Lote mixto")}</CardTitle><CardDescription>{selected.length} {selected.length===1?tr("modelo"):tr("modelos")} · {format(calc.pieces,0)} {calc.pieces===1?tr("pieza"):tr("piezas")}</CardDescription></div><Button size="sm" onClick={()=>{setQuick(true);setDraft({});setQuickQuery("")}}><Plus size={16}/> {tr("Agregar modelos")}</Button></CardHeader><CardContent>
+      <Card><CardHeader className="card-heading-row"><div><CardTitle className="card-title">{tr("Lote mixto")}</CardTitle><CardDescription>{selected.length} {selected.length===1?tr("modelo"):tr("modelos")} · {format(calc.pieces,0)} {calc.pieces===1?tr("pieza"):tr("piezas")}</CardDescription></div><Button size="sm" onClick={()=>{setQuick(true);setDraft({})}}><Plus size={16}/> {tr("Agregar modelos")}</Button></CardHeader><CardContent>
         <div className="order-list">{selected.map(m=><div className="order-item" key={m.n}><button className="order-img" onClick={()=>openModel(m)} aria-label={tr("Ver")+" "+m.name}><Photo model={m}/></button><div className="order-info"><strong>{m.name}</strong><PokemonTypes number={m.n}/><small>{dexNo(m.n)} · {grams(m.cg)} {tr("/ u")}</small></div><Qty label={m.name} value={state.order[m.n]} onChange={n=>changeQuantity(m.n,n)}/><strong className="order-weight">{grams(m.cg*state.order[m.n])}</strong><Button variant="ghost" size="icon" aria-label={tr("Quitar")+" "+m.name} onClick={()=>changeQuantity(m.n,0)}><Trash2 size={16}/></Button></div>)}</div>
         {selected.length>0&&<div className="flex justify-between gap-2 mt-4"><Button size="sm" variant="ghost" onClick={()=>setConfirm("clear")}><Trash2 size={15}/> {tr("Vaciar lote")}</Button><Button variant="ghost" size="sm" onClick={()=>go("catalog")}>{tr("Ver catálogo")} <ArrowRight size={15}/></Button></div>}
       </CardContent></Card>
@@ -667,7 +664,9 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
     </footer>
   </DialogContent>}
  </Dialog>
-<Dialog open={quick} onOpenChange={setQuick}><DialogContent className="quick-dialog"><DialogHeader><DialogTitle>{tr("Añadir varios modelos")}</DialogTitle><DialogDescription>{tr("Selecciona las Pokébolas y ajusta las piezas. Puedes seguir buscando sin perder tu selección.")}</DialogDescription></DialogHeader><Input value={quickQuery} onChange={e=>setQuickQuery(e.target.value)} placeholder={tr("Nombre o número")} aria-label={tr("Buscar para añadir")}/><div className="quick-list">{models.filter(m=>normalize(m.name).includes(normalize(quickQuery))||baseNumber(m.n)===Number(normalize(quickQuery))).sort((a,b)=>Number(!!draft[b.n])-Number(!!draft[a.n])).map(m=><div key={m.n} className={"quick-row "+(draft[m.n]?"chosen":"")}><button className="flex flex-1 gap-3 items-center text-left" aria-pressed={!!draft[m.n]} onClick={()=>setDraft(d=>({...d,[m.n]:d[m.n]?0:1}))}><Photo model={m}/><span className="flex-1">{m.name}<PokemonTypes number={m.n}/><small>{dexNo(m.n)} · {grams(m.cg)}</small></span>{draft[m.n]?<Check size={16}/>:<Plus size={16}/>}</button>{!!draft[m.n]&&<Qty label={m.name} value={draft[m.n]} onChange={q=>setDraft(d=>({...d,[m.n]:q}))}/>}</div>)}</div><div className="quick-footer"><strong>{Object.values(draft).reduce((a,b)=>a+b,0)} {tr("piezas ·")} {grams(models.reduce((a,m)=>a+m.cg*(draft[m.n]||0),0))} base</strong><Button disabled={!Object.values(draft).some(Boolean)} onClick={()=>{const order={...state.order};for(const [id,q] of Object.entries(draft))if(q){order[id]=(order[id]||0)+q;if(order[id]>9999)return toast.error(tr("Máximo 9999 piezas por modelo"))}setState({...state,order});setQuick(false);go("calculator")}}>{tr("Añadir al lote")}</Button></div></DialogContent></Dialog>
+<Dialog open={quick} onOpenChange={setQuick}><DialogContent className="quick-dialog"><DialogHeader><DialogTitle>{tr("Añadir varios modelos")}</DialogTitle><DialogDescription>{tr("Selecciona las Pokébolas y ajusta las piezas. Puedes seguir buscando sin perder tu selección.")}</DialogDescription></DialogHeader>
+  <ModelPicker models={models} order={draft} onChange={setDraft} existing={state.order}/>
+  <div className="quick-footer"><strong>{draftPieces} {draftPieces===1?t("pieza ·","unit ·"):tr("piezas ·")} {grams(models.reduce((a,m)=>a+m.cg*(draft[m.n]||0),0))} base</strong><Button disabled={!draftPieces} onClick={()=>{const order={...state.order};for(const [id,q] of Object.entries(draft))if(q){order[id]=(order[id]||0)+q;if(order[id]>9999)return toast.error(tr("Máximo 9999 piezas por modelo"))}setState({...state,order});setQuick(false);go("calculator")}}>{tr("Añadir al lote")}</Button></div></DialogContent></Dialog>
 
  <Dialog open={!!confirm} onOpenChange={o=>{if(!o)setConfirm(null)}}>{stock&&confirm==="production"?
    <StockProduction state={state} models={models} rate={exchange.fx?.rate} close={()=>setConfirm(null)} review={viewRolls}

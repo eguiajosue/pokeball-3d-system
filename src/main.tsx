@@ -8,6 +8,7 @@ import "./pricing.css"
 import "./platform.css"
 import "./product.css"
 import "./regions.css"
+import "./components/modelPicker.css"
 
 const root = document.getElementById("root")!
 

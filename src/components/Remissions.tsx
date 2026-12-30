@@ -1,3 +1,4 @@
+import {ModelPicker} from "./ModelPicker"
 import { useState, type Dispatch, type SetStateAction } from "react"
 import { Download, FileText, Trash2, Plus } from "lucide-react"
 import { toast } from "sonner"
@@ -5,7 +6,7 @@ import { Button } from "./ui/button"
 import { RollCost, ExchangeNote, type useExchange } from "./Pricing"
 import { language, tr } from "@/lib/i18n"
 import { colors, modelById } from "@/lib/catalog"
-import { grams, dexNo, type Model, type Movement, type Order, type State } from "@/lib/domain"
+import { grams, type Model, type Movement, type Order, type State } from "@/lib/domain"
 import { money, prepareDelivery, roundingTotal, signedAmount, totals, type DocumentData } from "@/lib/delivery"
 import { FilamentSample } from "./FilamentSample"
 import logo from "@/data/emd.png"
@@ -22,9 +23,7 @@ export function Remissions({models,state,setState,exchange,source,reset,openPidg
   const t=(es:string,english:string)=>en?english:es
   const history=typeof source==="object"?source:undefined
   const [order,setOrder]=useState<Order>(()=>source==="batch"?state.order:{})
-  const [code,setCode]=useState("")
   const [editing,setEditing]=useState<{n:number;raw:string}>()
-  const [qty,setQty]=useState("1")
   const [busy,setBusy]=useState(false)
   const [issued,setIssued]=useState<DocumentData>()
   const [stamp]=useState(()=>{
@@ -44,7 +43,6 @@ export function Remissions({models,state,setState,exchange,source,reset,openPidg
   const adjusted=delivery?.rows.some(r=>r.suggested!==undefined)
   const rounding=delivery?roundingTotal(delivery.rows):0
   const gain=delivery?.method==="markup"?tr("Recargo"):tr("Margen")
-  const valid=!!code&&Number.isInteger(Number(qty))&&Number(qty)>0&&Number(qty)+(order[code]??0)<=9999
   function change(n:number,value:number){
     if(!Number.isInteger(value)||value<0||value>9999)return
     const next={...order}
@@ -83,17 +81,9 @@ export function Remissions({models,state,setState,exchange,source,reset,openPidg
       </header>
       {!locked&&<>
         <p>{t("Ajusta las piezas entregadas sin modificar tu lote ni el inventario.","Adjust delivered quantities without changing your batch or inventory.")}</p>
-        <form onSubmit={e=>{e.preventDefault();if(valid){change(+code,(order[code]??0)+Number(qty));setCode("");setQty("1")}}}>
-          <label>Pokémon<select value={code} onChange={e=>setCode(e.target.value)}>
-            <option value="">{t("Seleccionar modelo","Choose model")}</option>
-            {models.map(m=><option key={m.n} value={m.n}>{dexNo(m.n)} · {m.name}</option>)}
-          </select></label>
-          <label>{t("Cantidad","Quantity")}<input type="number" inputMode="numeric" min="1" max={9999-(order[code]??0)} value={qty} onChange={e=>setQty(e.target.value)}/></label>
-          <Button disabled={!valid} type="submit"><Plus/>{t("Agregar","Add")}</Button>
-        </form>
+        <ModelPicker models={models} order={order} onChange={setOrder}/>
       </>}
       {recipes&&!issued&&<p>{t("Receta guardada del lote. Se usan los precios actuales porque faltaban costos al registrarlo.","Saved batch recipe. Using current prices because costs were missing when recorded.")}</p>}
-      {!items.length&&<p>{t("Selecciona una Pokébola y agrega la cantidad entregada.","Select a Poké Ball and add the quantity delivered.")}</p>}
       {items.map(({n,qty},i)=>{
         const row=delivery?.rows[i]
         return <div className="dispatch-item" key={n}>

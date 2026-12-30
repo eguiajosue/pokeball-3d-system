@@ -1,9 +1,10 @@
+import {ModelPicker} from "./ModelPicker"
 import {balances} from "@/lib/stock"
 import { useState } from "react"
-import { Download, Plus, Trash2 } from "lucide-react"
+import { Download, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { colors } from "@/lib/catalog"
-import { dexNo, grams, type Model, type State, type Order } from "@/lib/domain"
+import { grams, type Model, type State, type Order } from "@/lib/domain"
 import { language, tr } from "@/lib/i18n"
 import { requestLines, validRolls, type Selection } from "@/lib/colorRequest"
 import { Button } from "./ui/button"
@@ -16,8 +17,6 @@ export function ColorRequest({state,models}:Props){
   const en=language==="en"
   const t=(es:string,eng:string)=>en?eng:es
   const [order,setOrder]=useState<Order>({})
-  const [code,setCode]=useState("")
-  const [qty,setQty]=useState("1")
   const [choices,setChoices]=useState<Selection>({})
   const [busy,setBusy]=useState(false)
   const selected=models.filter(m=>order[m.n])
@@ -25,7 +24,6 @@ export function ColorRequest({state,models}:Props){
   const lines=requestLines(models,order,state.reserve,state.owned,choices,stock)
   const requested=lines.filter(r=>r.selected)
   const valid=requested.length>0&&requested.every(validRolls)
-  const canAdd=!!code&&Number.isInteger(+qty)&&+qty>0&&+qty+(order[code]??0)<=9999
   function update(next:Order){
     setOrder(next)
     // Keep explicit color choices, but recalculate roll quantities after recipe changes.
@@ -58,20 +56,7 @@ export function ColorRequest({state,models}:Props){
           {t("Usar lote actual","Use current batch")}
         </Button>}
       </header>
-      <form onSubmit={e=>{
-        e.preventDefault()
-        if(!canAdd)return
-        update({...order,[code]:(order[code]??0)+Number(qty)})
-        setCode("")
-        setQty("1")
-      }}>
-        <label>Pokémon<select value={code} onChange={e=>setCode(e.target.value)}>
-          <option value="">{t("Seleccionar modelo","Choose model")}</option>
-          {models.map(m=><option key={m.n} value={m.n}>{dexNo(m.n)} · {m.name}</option>)}
-        </select></label>
-        <label>{t("Cantidad","Quantity")}<input type="number" inputMode="numeric" min="1" max={9999-(order[code]??0)} value={qty} onChange={e=>setQty(e.target.value)}/></label>
-        <Button type="submit" disabled={!canAdd}><Plus/>{t("Agregar","Add")}</Button>
-      </form>
+      <ModelPicker models={models} order={order} onChange={update}/>
       <div className="request-models">
         {selected.map(m=><Button key={m.n} variant="secondary" aria-label={tr("Quitar")+" "+m.name} onClick={()=>{
           const next={...order}
