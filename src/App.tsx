@@ -224,14 +224,24 @@ function control(id:string){
 
  const produced=state.movements.reduce((a,m)=>a+(m.pieces||0),0)
  const selected=models.filter(m=>state.order[m.n])
- const catalog=entries.filter(m=>{
+ const [showLocked,setShowLocked]=useState(()=>{
+   try{return localStorage.getItem("studio-show-locked")!=="false"}catch{return true}
+ })
+ const visibleEntries=showLocked?entries:models
+ const isVisible=(n:number)=>showLocked||hasRecipe(modelById[n])
+ function changeLockedVisibility(checked:boolean){
+   setShowLocked(checked)
+   if(!checked&&familyFilter&&!familyFilter.some(n=>inRegion(n,region)&&hasRecipe(modelById[n])))setFamilyFilter(null)
+   try{localStorage.setItem("studio-show-locked",String(checked))}catch{}
+ }
+ const catalog=visibleEntries.filter(m=>{
    if(!matchesEntry(m,region,query,familyFilter))return false
    if(!("f" in m))return category==="all"&&availability==="all"
    return (availability==="all"||missing(m).length===(availability==="ready"?0:1))&&
      (category==="all"||m.tier!=="Unknown"&&(category==="free")===(m.tier==="Free"))
  }).sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="weight"?
    ("cg" in b?b.cg:-1)-("cg" in a?a.cg:-1):a.n-b.n)
- const visibleFamilies=families.filter(group=>group.some(n=>inRegion(n,region)))
+ const visibleFamilies=families.filter(group=>group.some(n=>inRegion(n,region)&&isVisible(n)))
  const lockedLabel=t("Bloqueado · Sin receta","Locked · No recipe")
  const inventory=Object.entries(colors).filter(([id,c])=>{
 const key=normalize(invQuery)
@@ -280,7 +290,7 @@ const key=normalize(invQuery)
  }
  const filterLabels=[
    category==="free"?tr("Gratuitos"):category==="paid"?tr("De pago"):"",
-   familyFilter?tr("Familia de")+" "+modelById[familyFilter[0]].name:"",
+   familyFilter?tr("Familia de")+" "+modelById[familyFilter.find(isVisible)??familyFilter[0]].name:"",
    sort==="name"?tr("Nombre A–Z"):sort==="weight"?tr("Mayor consumo"):""
  ].filter(Boolean)
 
@@ -420,19 +430,23 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
       {regions.map(r=><button key={r} aria-pressed={r===region} onClick={()=>{
         setRegion(r)
         if(r!=="Kanto"&&r!=="all")setCategory("all")
-        if(familyFilter&&!familyFilter.some(n=>inRegion(n,r)))setFamilyFilter(null)
+        if(familyFilter&&!familyFilter.some(n=>inRegion(n,r)&&isVisible(n)))setFamilyFilter(null)
       }}>
-        {r==="all"?t("Todas","All"):r} <small>{entries.filter(m=>inRegion(m.n,r)).length}</small>
+        {r==="all"?t("Todas","All"):r} <small>{visibleEntries.filter(m=>inRegion(m.n,r)).length}</small>
       </button>)}
     </div>
-    {region!=="all"&&previews.some(m=>inRegion(m.n,region))&&<p className="region-note">{t("Los modelos sin receta están bloqueados hasta que se confirmen los filamentos y gramajes.","Models without a recipe are locked until filaments and weights are confirmed.")}</p>}
+    <label className="locked-toggle">
+      <input type="checkbox" checked={showLocked} onChange={e=>changeLockedVisibility(e.target.checked)}/>
+      {t("Mostrar bloqueados","Show locked Pokémon")}
+    </label>
+    {showLocked&&region!=="all"&&previews.some(m=>inRegion(m.n,region))&&<p className="region-note">{t("Los modelos sin receta están bloqueados hasta que se confirmen los filamentos y gramajes.","Models without a recipe are locked until filaments and weights are confirmed.")}</p>}
     <div className="catalog-search">
       <div className="search"><Search size={17}/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder={tr("Nombre o número")} aria-label={tr("Buscar Pokémon")}/></div>
       <Button variant="outline" className="filter-toggle" aria-pressed={filtersOpen} aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}><SlidersHorizontal/> {tr("Filtros")}</Button>
       <div className={"filter-fields "+(filtersOpen?"expanded":"")}>
         {(region==="all"||region==="Kanto")&&<SelectBox label={tr("Acceso al diseño")} value={category} onChange={setCategory} options={[["all",tr("Todos los diseños")],["free",tr("Gratuitos")],["paid",tr("De pago")]]}/>}
         <SelectBox label={tr("Familia")} value={String(familyFilter?.[0]??"all")} onChange={v=>setFamilyFilter(families.find(group=>group[0]===Number(v))??null)}
-          options={[["all",tr("Todas las familias")],...visibleFamilies.map(([n]):[string,string]=>[String(n),tr("Familia de")+" "+modelById[n].name])]}/>
+          options={[["all",tr("Todas las familias")],...visibleFamilies.map(group=>[String(group[0]),tr("Familia de")+" "+modelById[group.find(isVisible)!].name] as [string,string])]}/>
         <SelectBox label={tr("Ordenar modelos")} value={sort} onChange={setSort} options={[["number",tr("N.º Pokédex")],["name",tr("Nombre A–Z")],["weight",tr("Mayor consumo")]]}/>
       </div>
     </div>
@@ -597,7 +611,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
           </button>
         </div>
         <div className="family-options">
-          {(families.find(g=>g.includes(detail.n))||[detail.n]).map(n=>
+          {(families.find(g=>g.includes(detail.n))||[detail.n]).filter(isVisible).map(n=>
             <button key={n} aria-pressed={n===detail.n} disabled={!hasRecipe(modelById[n])}
               aria-label={hasRecipe(modelById[n])?undefined:modelById[n].name+" · "+lockedLabel}
               onClick={()=>{if(n!==detail.n)openModel(modelById[n])}}>
