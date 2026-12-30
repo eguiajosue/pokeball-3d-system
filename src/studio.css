@@ -472,7 +472,9 @@ h1 {font-size:var(--page-title);line-height:1.2;font-weight:800}
   align-items:start;
 }
 .sample-info p,.filament-models p {font-size:var(--label);color:var(--muted-foreground);margin:8px 0 16px}
-.sample-photo {width:100%;cursor:zoom-in}
+.sample-photo {width:100%;cursor:zoom-in;position:relative}
+.sample-photo .sample-original {position:absolute;inset:0;height:100%;opacity:0}
+.sample-photo .sample-original.ready {opacity:1}
 .sample-photo[aria-expanded=true] {cursor:zoom-out}
 .sample-info img {max-height:60dvh}
 .sample-info:has([aria-expanded=true]) {display:block;padding:0}

@@ -1,8 +1,12 @@
 import { tr, language } from "@/lib/i18n"
 import { useRef, useState, type ReactNode } from "react"
-import { LoadingImage } from "./Loading"
 import type { Color } from "@/lib/domain"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog"
+
+// Keep a small JPEG in the app bundle so each swatch works without a network request.
+const previews = import.meta.glob<string>("../data/filament-thumbs/*.jpg", {
+  eager: true, query: "?inline", import: "default"
+})
 
 export function FilamentSample({ color, count, children }: {
   color: Color
@@ -11,10 +15,11 @@ export function FilamentSample({ color, count, children }: {
 }) {
   const title = useRef<HTMLHeadingElement>(null)
   const [expanded,setExpanded] = useState(false)
-  const src = "./filaments/" + color.code + ".webp"
+  const preview = previews[`../data/filament-thumbs/${color.code}.jpg`]
+  const src = import.meta.env.BASE_URL + "filaments/" + color.code + ".webp"
   const label = [color.name, color.series, color.code].join(" · ")
   const thumbnail = <span className="filament-sample" title={label}>
-    <LoadingImage src={src} alt={children ? "" : label} loading="lazy" decoding="async" />
+    <img src={preview} alt={children ? "" : label} width={160} height={160} />
   </span>
   if (!children) return thumbnail
   return <Dialog onOpenChange={open=>{if(!open)setExpanded(false)}}>
@@ -30,7 +35,9 @@ export function FilamentSample({ color, count, children }: {
         <DialogDescription>{language==="es" && color.es+" · "}Bambu Lab {color.series} · {color.code}</DialogDescription>
         <button className="sample-photo" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}
           aria-label={(expanded ? tr("Reducir") : tr("Ampliar")) + " "+tr("foto de")+" " + color.name}>
-          <LoadingImage src={src} alt={tr("Muestra de")+" " + label}/>
+          <img src={preview} alt={tr("Muestra de")+" " + label}/>
+          <img key={src} className="sample-original" src={src} alt="" aria-hidden="true"
+            onLoad={e=>e.currentTarget.classList.add("ready")}/>
         </button>
       </div>
       {children}
