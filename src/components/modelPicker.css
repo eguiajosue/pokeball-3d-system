@@ -107,4 +107,3 @@
   .picker-search {flex-basis:100%}
   .picker-tools button {width:100%}
 }
-.picker-more {grid-column:1/-1;min-height:44px;color:var(--blue);font-weight:600}

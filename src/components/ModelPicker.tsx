@@ -1,3 +1,4 @@
+import {InfiniteResults} from "./InfiniteResults"
 import {useRef, useState} from "react"
 import {Check, Minus, Plus, Search} from "lucide-react"
 import {dexNo, grams, normalize, type Model, type Order} from "@/lib/domain"
@@ -48,11 +49,7 @@ export function ModelPicker({models,order,onChange,existing}:Props){
         <Check size={16}/>{t("Selección","Selected")} · {chosen}
       </button>
     </div>
-    <div className="picker-grid" ref={grid} role="group" aria-label={t("Modelos","Models")}
-      onScroll={e=>{
-        const el=e.currentTarget
-        if(limit<matches.length&&el.scrollHeight-el.scrollTop-el.clientHeight<320)setLimit(limit+24)
-      }}>
+    <div className="picker-grid" ref={grid} role="group" aria-label={t("Modelos","Models")}>
       {matches.slice(0,limit).map(m=>{
         const qty=order[m.n]??0
         const max=9999-(existing?.[m.n]??0)
@@ -74,9 +71,7 @@ export function ModelPicker({models,order,onChange,existing}:Props){
           </div>
         </div>
       })}
-      {limit<matches.length&&<button className="picker-more" type="button" onClick={()=>setLimit(limit+24)}>
-        {t("Mostrar más","Show more")} · {limit} / {matches.length}
-      </button>}
+      <InfiniteResults root={grid} limit={limit} total={matches.length} step={24} setLimit={setLimit}/>
       {!matches.length&&<div className="picker-empty" role="status">
         {tr("Sin resultados")}
         <button type="button" onClick={()=>{setOnlySelected(false);setQuery("")}}>{tr("Limpiar filtros")}</button>
