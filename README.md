@@ -2,6 +2,8 @@
 
 Sistema de producción 3D para los 151 modelos de Kanto de N3D Melbourne. React, TypeScript, Vite, Tailwind CSS y componentes New York de shadcn/ui (Radix UI).
 
+El filtro regional incluye Kanto y las fichas de consulta de Johto (#152–176). Los nombres, tipos e ilustraciones de Johto proceden de [PokéAPI](https://pokeapi.co/) y [PokeAPI/sprites](https://github.com/PokeAPI/sprites). Las fichas con receta pendiente quedan fuera de los lotes, precios e inventario hasta verificar los datos de N3D.
+
 ## Desarrollo
 ```bash
 npm ci
