@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts"
 import { z } from "zod"
 import type { Machine, Plate, Spool } from "./scheduler.ts"
 
@@ -35,7 +36,7 @@ export const defaults:Workshop = {
 export function readWorkshop(raw:unknown, modelIds:Set<string>, colorIds:Set<string>) {
   if(raw===undefined) return undefined
   const result=workshop.safeParse(raw)
-  if(!result.success) throw Error("Configuración de taller inválida")
+  if(!result.success) throw Error(tr("Configuración de taller inválida"))
   const w=result.data
   const spools=new Set(w.spools.map(s=>s.id))
   const loaded=w.machines.flatMap(m=>m.loaded.filter(Boolean))
@@ -43,10 +44,10 @@ export function readWorkshop(raw:unknown, modelIds:Set<string>, colorIds:Set<str
      new Set(w.machines.map(m=>m.id)).size!==w.machines.length ||
      w.spools.some(s=>!colorIds.has(s.color)) || new Set(loaded).size!==loaded.length ||
      loaded.some(key=>!spools.has(key)) || w.machines.some(m=>m.loaded.length>m.slots))
-    throw Error("Revisa máquinas, turnos y rollos del respaldo")
+    throw Error(tr("Revisa máquinas, turnos y rollos del respaldo"))
   for(const [key,profile] of Object.entries(w.profiles)){
     if(!modelIds.has(key) || profile.plates.some(p=>!Object.keys(p.materials).length ||
-        Object.keys(p.materials).some(c=>!colorIds.has(c)))) throw Error("Placas inválidas en el respaldo")
+        Object.keys(p.materials).some(c=>!colorIds.has(c)))) throw Error(tr("Placas inválidas en el respaldo"))
   }
   return w
 }
@@ -96,7 +97,7 @@ export function estimatedPlates(materials:Record<string,number>,rate:number,slot
   for(let i=0;i<list.length;i+=slots){
     const batch=list.slice(i,i+slots)
     const grams=batch.reduce((sum,[,weight])=>sum+weight,0)
-    plates.push({name:"Grupo estimado "+(plates.length+1),parts:[],yield:1,
+    plates.push({name:tr("Grupo estimado")+" "+(plates.length+1),parts:[],yield:1,
       minutes:Math.max(1,Math.ceil(60*grams/rate)),materials:Object.fromEntries(batch)})
   }
   return plates

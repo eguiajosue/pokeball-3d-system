@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n"
 import { FilamentSample } from "./FilamentSample"
 import { useState } from "react"
 import { ArrowRight, Palette } from "lucide-react"
@@ -19,7 +20,7 @@ function Sample({ id }: { id: string }) {
 
 function Change({ item }: { item: Replacement }) {
   return <span className="match-change">
-    <Sample id={item.from} /><ArrowRight size={14} aria-label="se sustituye por" /><Sample id={item.target} />
+    <Sample id={item.from} /><ArrowRight size={14} aria-label={tr("se sustituye por")} /><Sample id={item.target} />
   </span>
 }
 
@@ -30,7 +31,7 @@ export function AppliedColors({ models }: { models: Model[] }) {
   }
   if (!changes.size) return null
   return <div className="match-applied">
-    <strong>Sustituciones aplicadas</strong>
+    <strong>{tr("Sustituciones aplicadas")}</strong>
     {Array.from(changes.values(), item => <Change key={item.from} item={item} />)}
   </div>
 }
@@ -43,14 +44,14 @@ export function ColorOptions({ state, onChange }: {
   const enabled = state.enabledPairs ?? []
   return <>
     <Button variant="outline" onClick={() => setOpen(true)}>
-      <Palette /> Colores similares {enabled.length > 0 && "· " + enabled.length}
+      <Palette /> {tr("Colores similares")} {enabled.length > 0 && "· " + enabled.length}
     </Button>
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="match-dialog">
         <DialogHeader>
-          <DialogTitle>Colores similares</DialogTitle>
+          <DialogTitle>{tr("Colores similares")}</DialogTitle>
           <DialogDescription>
-            Activa las parejas que aceptas para todos los modelos. Si te falta un tono, se usará el más cercano que tengas del mismo acabado. Si el diseño usa ambos, se conservan los dos.
+            {tr("Activa las parejas que aceptas para todos los modelos. Si te falta un tono, se usará el más cercano que tengas del mismo acabado. Si el diseño usa ambos, se conservan los dos.")}
           </DialogDescription>
         </DialogHeader>
         <div className="match-list">
@@ -66,14 +67,14 @@ export function ColorOptions({ state, onChange }: {
                   <Sample id={pair.a} /> ↔ <Sample id={pair.b} />
                 </span>}
                 <small>{colors[pair.a].series} · ΔE {pair.difference.toFixed(2)} · {item
-                  ? (active ? "En uso cuando corresponde" : "Disponible")
-                  : state.owned[pair.a] ? "Tienes ambos tonos" : "Marca uno en Filamentos"}</small>
+                  ? (active ? tr("En uso cuando corresponde") : tr("Disponible"))
+                  : state.owned[pair.a] ? tr("Tienes ambos tonos") : tr("Marca uno en Filamentos")}</small>
               </span>
             </label>
           })}
         </div>
-        <p className="small muted">Comparamos las muestras digitales con CIEDE2000 (ΔE ≤ {maxDifference}). Un valor menor indica mayor parecido. La impresión puede variar con la luz y el material.</p>
-        <Button onClick={() => setOpen(false)}>Listo</Button>
+        <p className="small muted">{tr("Comparamos las muestras digitales con CIEDE2000 (ΔE ≤")} {maxDifference}{tr("). Un valor menor indica mayor parecido. La impresión puede variar con la luz y el material.")}</p>
+        <Button onClick={() => setOpen(false)}>{tr("Listo")}</Button>
       </DialogContent>
     </Dialog>
   </>

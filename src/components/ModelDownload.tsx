@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n"
 import { useEffect, useState } from "react"
 import { Download } from "lucide-react"
 import { toast } from "sonner"
@@ -38,12 +39,12 @@ function accessFile<T>(
 export async function saveFreeFile(model: Model, file: File): Promise<void> {
   if (model.tier !== "Free") return
   if (!file.size || !/\.(3mf|gcode)$/i.test(file.name)) {
-    throw new Error("Selecciona un archivo 3MF o G-code con contenido.")
+    throw new Error(tr("Selecciona un archivo 3MF o G-code con contenido."))
   }
   try {
     await accessFile("readwrite", store => store.put(file, model.n))
   } catch {
-    throw new Error("No se pudo guardar el archivo para descargarlo. Revisa el espacio y los permisos del navegador.")
+    throw new Error(tr("No se pudo guardar el archivo para descargarlo. Revisa el espacio y los permisos del navegador."))
   }
   window.dispatchEvent(new CustomEvent(updateEvent, { detail: model.n }))
 }
@@ -83,7 +84,7 @@ export function ModelDownload({ model }: { model: Model }) {
       setBusy(false)
       if (!file) {
         setStoredId(undefined)
-        toast.error("No se encontró la copia local. Vuelve a importar el archivo.")
+        toast.error(tr("No se encontró la copia local. Vuelve a importar el archivo."))
         return
       }
       const url = URL.createObjectURL(file)
@@ -98,6 +99,6 @@ export function ModelDownload({ model }: { model: Model }) {
   }
 
   return <Button type="button" variant="outline" disabled={busy} aria-busy={busy} onClick={download}>
-    <Download /> {busy ? "Preparando descarga…" : storedId === n ? "Descargar copia local" : "Descargar archivo"}
+    <Download /> {busy ? tr("Preparando descarga…") : storedId === n ? tr("Descargar copia local") : tr("Descargar archivo")}
   </Button>
 }

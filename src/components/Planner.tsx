@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n"
 import { useMemo,useState } from "react"
 import { Button } from "./ui/button"
 import { PlateProfile } from "./PlateProfile"
@@ -97,13 +98,13 @@ export function WorkshopSettings({tab,w,change}:{tab:string;w:Workshop;change:(w
         {Array.from({length:m.slots},(_,i)=><label key={i}>AMS {slotName(i+1)}<select value={m.loaded[i]??""} onChange={e=>patch({machines:setSlot(w.machines,m.id,i,e.target.value)})}><option value="">Vacía</option>{w.spools.map(s=><option key={s.id} value={s.id}>{spoolName(s.id)}</option>)}</select></label>)}</div>
         <Button variant="ghost" onClick={()=>patch({machines:w.machines.filter(p=>p.id!==m.id)})}>Quitar máquina</Button></details>
       })}</section>}
-    {tab==="Calendario"&&<section><h2>Jornada y cotización</h2><div className="plan-fields">
-      <NumberField label="Apertura (hora local)" max={w.closing-1} value={w.opening} onChange={opening=>patch({opening})}/>
-      <NumberField label="Cierre (hora local)" min={w.opening+1} max={24} value={w.closing} onChange={closing=>patch({closing})}/>
-      <NumberField label="Minutos de preparación por placa" value={w.setup} onChange={setup=>patch({setup})}/>
-      <NumberField label="Minutos de montaje por Pokébola" value={w.assembly} onChange={assembly=>patch({assembly})}/>
-      <NumberField label="Tasa estimada (g/h)" min={.1} step={.1} value={w.rate} onChange={rate=>patch({rate})}/></div>
-      <div className="plan-tabs">{["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"].map((d,i)=><Button key={d} aria-pressed={w.days.includes(i)} disabled={w.days.length===1&&w.days[0]===i} variant={w.days.includes(i)?"default":"outline"} onClick={()=>patch({days:w.days.includes(i)?w.days.filter(day=>day!==i):[...w.days,i]})}>{d}</Button>)}</div>
-      <p>Una persona prepara las placas durante la jornada. Las máquinas pueden seguir imprimiendo después del cierre.</p></section>}
+    {tab==="Calendario"&&<section><h2>{tr("Jornada y cotización")}</h2><div className="plan-fields">
+      <NumberField label={tr("Apertura (hora local)")} max={w.closing-1} value={w.opening} onChange={opening=>patch({opening})}/>
+      <NumberField label={tr("Cierre (hora local)")} min={w.opening+1} max={24} value={w.closing} onChange={closing=>patch({closing})}/>
+      <NumberField label={tr("Minutos de preparación por placa")} value={w.setup} onChange={setup=>patch({setup})}/>
+      <NumberField label={tr("Minutos de montaje por Pokébola")} value={w.assembly} onChange={assembly=>patch({assembly})}/>
+      <NumberField label={tr("Tasa estimada (g/h)")} min={.1} step={.1} value={w.rate} onChange={rate=>patch({rate})}/></div>
+      <div className="plan-tabs">{[tr("Dom"),tr("Lun"),tr("Mar"),tr("Mié"),tr("Jue"),tr("Vie"),tr("Sáb")].map((d,i)=><Button key={d} aria-pressed={w.days.includes(i)} disabled={w.days.length===1&&w.days[0]===i} variant={w.days.includes(i)?"default":"outline"} onClick={()=>patch({days:w.days.includes(i)?w.days.filter(day=>day!==i):[...w.days,i]})}>{d}</Button>)}</div>
+      <p>{tr("Una persona prepara las placas durante la jornada. Las máquinas pueden seguir imprimiendo después del cierre.")}</p></section>}
   </>
 }

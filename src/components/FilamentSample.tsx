@@ -1,3 +1,4 @@
+import { tr, language } from "@/lib/i18n"
 import { useRef, useState, type ReactNode } from "react"
 import { LoadingImage } from "./Loading"
 import type { Color } from "@/lib/domain"
@@ -17,19 +18,19 @@ export function FilamentSample({ color, count, children }: {
   </span>
   if (!children) return thumbnail
   return <Dialog onOpenChange={open=>{if(!open)setExpanded(false)}}>
-    <DialogTrigger className="color-cell sample-zoom" aria-label={"Ampliar muestra de " + label + " y ver Pokémon"}>
+    <DialogTrigger className="color-cell sample-zoom" aria-label={tr("Ampliar muestra de")+" " + label + " "+tr("y ver Pokémon")}>
       {thumbnail}
-      <span><strong>{color.name}</strong><small>{color.es} · {color.series} · {color.code}</small>
+      <span><strong>{color.name}</strong><small>{language==="es" && color.es+" · "}{color.series} · {color.code}</small>
         <span className="sample-count">{count} Pokémon ›</span>
       </span>
     </DialogTrigger>
     <DialogContent className="sample-dialog" onOpenAutoFocus={event=>{event.preventDefault();title.current?.focus()}}>
       <div className="sample-info">
         <DialogTitle ref={title} tabIndex={-1} className="outline-none">{color.name}</DialogTitle>
-        <DialogDescription>{color.es} · Bambu Lab {color.series} · {color.code}</DialogDescription>
+        <DialogDescription>{language==="es" && color.es+" · "}Bambu Lab {color.series} · {color.code}</DialogDescription>
         <button className="sample-photo" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}
-          aria-label={(expanded ? "Reducir" : "Ampliar") + " foto de " + color.name}>
-          <LoadingImage src={src} alt={"Muestra de " + label}/>
+          aria-label={(expanded ? tr("Reducir") : tr("Ampliar")) + " "+tr("foto de")+" " + color.name}>
+          <LoadingImage src={src} alt={tr("Muestra de")+" " + label}/>
         </button>
       </div>
       {children}

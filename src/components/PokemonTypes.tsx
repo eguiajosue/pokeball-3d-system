@@ -1,3 +1,4 @@
+import { language } from "@/lib/i18n"
 import type { CSSProperties } from "react"
 import source from "@/data/types.json"
 
@@ -12,6 +13,12 @@ const palette: Record<string, string> = {
   Dragón: "#6850f5", Hada: "#ee80bc", Siniestro: "#796a79",
 }
 
+const englishTypes: Record<string,string> = {
+  Lucha:"Fighting",Volador:"Flying",Veneno:"Poison",Tierra:"Ground",Roca:"Rock",
+  Bicho:"Bug",Fantasma:"Ghost",Acero:"Steel",Fuego:"Fire",Agua:"Water",Planta:"Grass",
+  Eléctrico:"Electric",Psíquico:"Psychic",Hielo:"Ice",Dragón:"Dragon",Hada:"Fairy",Siniestro:"Dark",
+}
+
 function typeStyle(name: string) {
   return { "--type-color": palette[name] } as CSSProperties
 }
@@ -24,7 +31,7 @@ export function PokemonTypes({ number }: { number: number }) {
   return (
     <span className="pokemon-types">
       {types[number].map(name => (
-        <span key={name} style={typeStyle(name)}>{name}</span>
+        <span key={name} style={typeStyle(name)}>{language==="en" ? englishTypes[name]??name : name}</span>
       ))}
     </span>
   )

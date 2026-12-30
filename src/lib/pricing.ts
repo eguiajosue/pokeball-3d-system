@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts"
 import { z } from "zod"
 import type { Model, State } from "./domain.ts"
 import { defaults } from "./workshop.ts"
@@ -21,7 +22,7 @@ export const defaultPricing: Pricing = {
 
 export function readCosts(value: unknown, ids: Set<string>) {
   const result = z.record(z.string().refine(id => ids.has(id)), purchase).optional().safeParse(value)
-  if (!result.success) throw Error("Precios de filamento inválidos")
+  if (!result.success) throw Error(tr("Precios de filamento inválidos"))
   return result.data
 }
 
@@ -73,7 +74,7 @@ export function changeCurrency(state:State, mxnPerDollar?:number):State {
   const convert=(amount:number)=>{
     if(!amount)return 0
     if(!factor || factor<=0 || !Number.isFinite(factor) || amount*factor>1e9)
-      throw Error("No se pudieron convertir los importes. Revisa el tipo de cambio y los costos.")
+      throw Error(tr("No se pudieron convertir los importes. Revisa el tipo de cambio y los costos."))
     return amount*factor
   }
   // Older backups implicitly stored purchases in the previous working currency.

@@ -64,6 +64,16 @@
     </div>
     <a href="" onclick="location.reload();return false">Volver a cargar</a>
   </div>
+  <script>
+    try {
+      if (localStorage.getItem("studio-language") === "en") {
+        document.documentElement.lang = "en"
+        document.title = "Pokéball Studio · 3D production system"
+        document.querySelector("#curtain [role=status]").setAttribute("aria-label","Loading Pokéball Studio")
+        document.querySelector("#curtain a").textContent = "Reload"
+      }
+    } catch {}
+  </script>
   <div id="root" inert></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>

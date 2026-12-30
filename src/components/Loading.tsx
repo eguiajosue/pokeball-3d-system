@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n"
 import { useState, type ComponentProps } from "react"
 
 type ImageProps = ComponentProps<"img"> & { failed?: boolean }
@@ -7,14 +8,14 @@ export function LoadingImage({ src, alt, failed, className = "", ...props }: Ima
   const [error, setError] = useState<string>()
   const unavailable = failed || (src && error === src)
   const pending = !unavailable && (!src || loaded !== src)
-  return <img {...props} src={src} alt={pending ? "" : unavailable ? "Imagen no disponible" : alt}
+  return <img {...props} src={src} alt={pending ? "" : unavailable ? tr("Imagen no disponible") : alt}
     aria-busy={pending} className={className + (pending ? " skeleton" : "")}
     onLoad={() => setLoaded(src)} onError={() => setError(src)}/>
 }
 
 export function PageSkeleton({ page, title }: { page: string; title: string }) {
   const grid = page === "catalog" || page === "inventory"
-  return <div className="page-loading" role="status" aria-label={"Cargando " + title}>
+  return <div className="page-loading" role="status" aria-label={tr("Cargando")+" " + title}>
     <div className="skeleton load-title"/>
     <div className="skeleton load-line"/>
     <div className="skeleton load-controls"/>
