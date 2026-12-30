@@ -9,7 +9,7 @@ const recipeSchema = z.object({
 })
 export const recipesSchema=z.array(recipeSchema).min(1).max(151)
 const rowSchema=recipeSchema.extend({
-  cost:cents, price:cents
+  cost:cents, price:cents, suggested:cents.optional()
 })
 export const deliverySchema = z.object({
   currency:z.enum(["MXN","USD"]), method:z.enum(["margin","markup"]),
@@ -28,8 +28,9 @@ export function prepareDelivery(models:Model[], order:Order, state:State, rate?:
     q.missing.forEach(id=>missing.add(id))
     needsRate ||= q.needsRate
     unknownWeight ||= q.unknownWeight
-    const cost=Math.round(q.cost*100), price=Math.round((q.price??0)*100)
-    return {n:m.n,qty:order[m.n],f:m.f,cost,price}
+    const cost=Math.round(q.cost*100), price=q.adjustedCents??q.suggestedCents??0
+    return {n:m.n,qty:order[m.n],f:m.f,cost,price,
+      suggested:q.adjustedCents!==undefined?q.suggestedCents??undefined:undefined}
   })
   const overflow=!Number.isSafeInteger(totals(rows).price)
   const delivery=rows.length && !missing.size && !needsRate && !unknownWeight && !overflow
@@ -43,3 +44,10 @@ export function totals(rows:Delivery["rows"]){
   }),{pieces:0,cost:0,price:0,cg:0})
 }
 export const money=(cents:number)=>new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}).format(cents/100)
+
+export function roundingTotal(rows:Delivery["rows"]){
+  return rows.reduce((sum,r)=>sum+(r.price-(r.suggested??r.price))*r.qty,0)
+}
+export function signedAmount(cents:number){
+  return (cents>0?"+":"")+money(cents)
+}

@@ -1,3 +1,4 @@
+import { roundingOptions } from "./rounding.ts"
 import { tr } from "./i18n.ts"
 import { z } from "zod"
 import type { Model, State } from "./domain.ts"
@@ -63,7 +64,11 @@ export function quote(model: Model, state: State, rate?:number) {
   const needsRate = materials.some(m=>m.needsRate)
   const price = missing.length || needsRate || unknownWeight ? null :
     cfg.method === "margin" ? cost / (1 - cfg.profit / 100) : cost * (1 + cfg.profit / 100)
-  return { price, needsRate, cost, materials, missing, unknownWeight, material, reserve, hours,
+  const suggestedCents=price===null?null:Math.round(price*100)
+  const saved=state.adjustments?.[model.n]?.[cfg.currency]
+  const adjustedCents=saved && suggestedCents!==null && roundingOptions(suggestedCents,saved.limit).includes(saved.cents)
+    ? saved.cents : undefined
+  return { price, suggestedCents, adjustedCents, needsRate, cost, materials, missing, unknownWeight, material, reserve, hours,
     machine, electricity, labor, profile:!!profile, cfg }
 }
 

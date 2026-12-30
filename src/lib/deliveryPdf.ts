@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib"
-import { money, totals, type DocumentData } from "./delivery"
+import { money, roundingTotal, signedAmount, totals, type DocumentData } from "./delivery"
 import { modelById, colors } from "./catalog"
 import logo from "@/data/emd.png?inline"
 
@@ -27,6 +27,7 @@ export async function deliveryPdf(data:DocumentData, detailed:boolean,en:boolean
     page.drawRectangle({x,y:842-top-height,width,height,color})
   }
   const method=data.method==="margin"?t("Margen","Margin"):t("Recargo","Markup")
+  const adjusted=data.rows.some(row=>row.suggested!==undefined)
   function start(){
     page=doc.addPage([595,842])
     page.drawImage(brand,{x:32,y:770,width:155,height:33.5})
@@ -45,14 +46,20 @@ export async function deliveryPdf(data:DocumentData, detailed:boolean,en:boolean
   start()
   data.rows.forEach((row,i)=>{
     const entries=Object.entries(row.f).sort((a,b)=>b[1]-a[1])
-    const height=29+(detailed?24+entries.length*15:0)
-    if(y+height+(i===data.rows.length-1?108:0)>764)start()
+    const height=29+(row.suggested!==undefined?17:0)+(detailed?24+entries.length*15:0)
+    if(y+height+(i===data.rows.length-1?128:0)>764)start()
     if(i%2===0||detailed)bar(y,28,tint)
     text(modelById[row.n].name,39,y+18,11,true,ink,false,125)
     text(String(row.qty),211,y+18,10,false,ink,true,42)
-    ;[row.cost,row.price-row.cost,row.price,row.price*row.qty].forEach((amount,j)=>
+    ;[row.cost,(row.suggested??row.price)-row.cost,row.price,row.price*row.qty].forEach((amount,j)=>
       text(money(amount),[292,373,457,555][j],y+18,10,j===3,ink,true,[74,74,78,91][j]))
     y+=28
+    if(row.suggested!==undefined){
+      text(t("Precio sugerido","Suggested price")+"  "+money(row.suggested)+"     /     "+
+        t("Redondeo por pieza","Rounding per unit")+"  "+signedAmount(row.price-row.suggested)+"     /     "+
+        t("Precio ajustado","Adjusted price")+"  "+money(row.price),39,y+11,9,false,muted,false,515)
+      y+=17
+    }
     if(detailed){
       text(t("Filamento · Código","Filament · Code"),48,y+13,8,true,muted)
       text(t("Por pieza","Per unit"),457,y+13,8,true,muted,true)
@@ -77,7 +84,13 @@ export async function deliveryPdf(data:DocumentData, detailed:boolean,en:boolean
   text(t("Costo sin ganancia","Base cost"),306,y+25)
   text(money(sum.cost),555,y+25,10,true,ink,true)
   text(method+" "+data.profit+" %",306,y+45)
-  text(money(sum.price-sum.cost),555,y+45,10,true,ink,true)
+  const rounding=roundingTotal(data.rows)
+  text(money(sum.price-sum.cost-rounding),555,y+45,10,true,ink,true)
+  if(adjusted){
+    y+=20
+    text(t("Redondeo","Rounding"),306,y+45)
+    text(signedAmount(rounding),555,y+45,10,true,ink,true)
+  }
   bar(y+56,34,ink,296,267)
   const white=rgb(1,1,1)
   text("TOTAL "+data.currency,306,y+78,11,true,white)

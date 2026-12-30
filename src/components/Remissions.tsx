@@ -6,7 +6,7 @@ import { RollCost, ExchangeNote, type useExchange } from "./Pricing"
 import { language, tr } from "@/lib/i18n"
 import { colors, modelById } from "@/lib/catalog"
 import { grams, dexNo, type Model, type Movement, type Order, type State } from "@/lib/domain"
-import { money, prepareDelivery, totals, type DocumentData } from "@/lib/delivery"
+import { money, prepareDelivery, roundingTotal, signedAmount, totals, type DocumentData } from "@/lib/delivery"
 import { FilamentSample } from "./FilamentSample"
 import logo from "@/data/emd.png"
 import "./remissions.css"
@@ -41,6 +41,8 @@ export function Remissions({models,state,setState,exchange,source,reset,openPidg
   const items=delivery?.rows??selected.filter(m=>counts[m.n]).map(m=>({n:m.n,qty:counts[m.n]}))
   const total=delivery&&totals(delivery.rows)
   const locked=!!history||!!issued||busy
+  const adjusted=delivery?.rows.some(r=>r.suggested!==undefined)
+  const rounding=delivery?roundingTotal(delivery.rows):0
   const gain=delivery?.method==="markup"?tr("Recargo"):tr("Margen")
   const valid=!!code&&Number.isInteger(Number(qty))&&Number(qty)>0&&Number(qty)+(order[code]??0)<=9999
   function change(n:number,value:number){
@@ -96,7 +98,8 @@ export function Remissions({models,state,setState,exchange,source,reset,openPidg
         const row=delivery?.rows[i]
         return <div className="dispatch-item" key={n}>
           <div><strong>{modelById[n].name} × {qty}</strong>
-            {row&&<p>{t("Costo","Cost")} {money(row.cost)} + {gain.toLowerCase()} {money(row.price-row.cost)} = {money(row.price)} {tr("por pieza")}</p>}
+            {row&&<p>{t("Costo","Cost")} {money(row.cost)} + {gain.toLowerCase()} {money((row.suggested??row.price)-row.cost)} = {money(row.suggested??row.price)} {tr("por pieza")}</p>}
+            {row?.suggested!==undefined&&<p>{tr("Precio ajustado")} · {money(row.price)} ({signedAmount(row.price-row.suggested)})</p>}
           </div>
           {row&&<strong>{money(row.price*qty)}</strong>}
           {!locked&&<div className="dispatch-edit">
@@ -131,7 +134,8 @@ export function Remissions({models,state,setState,exchange,source,reset,openPidg
       {delivery&&total&&<dl>
         <div><dt>{t("Piezas","Units")}</dt><dd>{total.pieces}</dd></div>
         <div><dt>{t("Costo sin ganancia","Base cost")}</dt><dd>{money(total.cost)}</dd></div>
-        <div><dt>{gain} · {delivery.profit}%</dt><dd>{money(total.price-total.cost)}</dd></div>
+        <div><dt>{gain} · {delivery.profit}%</dt><dd>{money(total.price-total.cost-rounding)}</dd></div>
+        {adjusted&&<div><dt>{t("Redondeo","Rounding")}</dt><dd>{signedAmount(rounding)}</dd></div>}
         <div><dt>Total {delivery.currency}</dt><dd>{money(total.price)}</dd></div>
       </dl>}
       <Button disabled={!delivery||busy||editing!==undefined} onClick={()=>download(false)}><Download/>{t("Inventario","Inventory")} · PDF</Button>

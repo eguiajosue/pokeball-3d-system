@@ -1,7 +1,8 @@
+import { limits, roundingOptions, type Limit } from "@/lib/rounding"
 import { PercentControl } from "./PercentControl"
 import { tr } from "@/lib/i18n"
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react"
-import { DollarSign, Pencil, ArrowRight } from "lucide-react"
+import { DollarSign, Pencil, ArrowRight, Minus, Plus } from "lucide-react"
 import { toast } from "sonner"
 import { colors } from "@/lib/catalog"
 import { grams, format, type State, type Model } from "@/lib/domain"
@@ -120,11 +121,70 @@ export function RollCost({id,state,setState,exchange}:{id:string;exchange:Exchan
 
 type QuoteProps={model:Model;state:State;exchange:Exchange}
 export function SaleBadge({model,state,exchange,open}:QuoteProps&{open:()=>void}){
-  const {price,missing,cfg,needsRate}=quote(model,state,exchange.fx?.rate)
+  const {price,adjustedCents,missing,cfg,needsRate}=quote(model,state,exchange.fx?.rate)
   return <button className="sale-badge" onClick={open}>
     {missing.length>0 ? <><DollarSign className="missing-price" aria-hidden="true"/><span>{missing.length===1?tr("Falta 1 precio"):tr("Faltan")+" "+missing.length+" "+tr("precios")}</span></>
-      :needsRate?tr("Falta tipo de cambio"):price===null?tr("Falta gramaje"):<><small>{tr("Venta sugerida")}</small><Amount value={price} currency={cfg.currency} fx={exchange.fx}/></>}
+      :needsRate?tr("Falta tipo de cambio"):price===null?tr("Falta gramaje"):adjustedCents!==undefined?<><small>{tr("Precio ajustado")}</small>
+        <Amount value={adjustedCents/100} currency={cfg.currency} fx={exchange.fx}/>
+        <small>{tr("Venta sugerida")} · {money(price,cfg.currency)}</small></>:<><small>{tr("Venta sugerida")}</small><Amount value={price} currency={cfg.currency} fx={exchange.fx}/></>}
   </button>
+}
+
+function PriceRounding({model,state,setState,exchange,q}:QuoteProps&Editor&{q:ReturnType<typeof quote>}){
+  const {currency}=q.cfg
+  const saved=state.adjustments?.[model.n]?.[currency]
+  const [limit,setLimit]=useState<Limit>(saved?.limit??20)
+  const [draft,setDraft]=useState(q.adjustedCents)
+  const base=q.suggestedCents
+  if(base===null||base<=0)return null
+  const options=roundingOptions(base,limit)
+  const value=draft!==undefined&&options.includes(draft)?draft:base
+  const down=options.filter(v=>v<value).at(-1)
+  const up=options.find(v=>v>value)
+  function save(cents?:number){
+    if(cents!==undefined&&!options.includes(cents))return
+    setState(current=>{
+      const adjustments={...current.adjustments}
+      const entry={...adjustments[model.n]}
+      if(cents!==undefined)entry[currency]={cents,limit}
+      else delete entry[currency]
+      if(entry.MXN||entry.USD)adjustments[model.n]=entry
+      else delete adjustments[model.n]
+      return {...current,adjustments}
+    })
+    setDraft(cents)
+    toast.success(cents===undefined?tr("Precio sugerido restaurado"):tr("Precio ajustado guardado"))
+  }
+  return <div className="price-rounding">
+    {q.adjustedCents!==undefined&&<header><strong>{tr("Precio ajustado")}</strong>
+      <Amount value={q.adjustedCents/100} currency={currency} fx={exchange.fx}/></header>}
+    {saved&&q.adjustedCents===undefined&&saved.cents!==base&&<p role="status">
+      {tr("El ajuste anterior supera el límite actual. Se usa el precio sugerido.")}
+    </p>}
+    <details>
+      <summary>{tr("Redondear precio")}</summary>
+      <fieldset>
+        <legend>{tr("Límite desde el precio sugerido")} · {currency}</legend>
+        <div className="round-limits">
+          {limits.map(n=><button key={n} aria-pressed={limit===n} onClick={()=>{
+            setLimit(n)
+            if(!roundingOptions(base,n).includes(value))setDraft(undefined)
+          }}>±{n}</button>)}
+        </div>
+      </fieldset>
+      <div className="round-step">
+        <Button variant="outline" disabled={down===undefined} aria-label={tr("Redondear hacia abajo")} onClick={()=>setDraft(down)}><Minus/></Button>
+        <output aria-live="polite"><strong>{money(value/100,currency)}</strong>
+          <small>{value===base?tr("Venta sugerida"):(value>base?"+":"") + format((value-base)/100)}</small>
+        </output>
+        <Button variant="outline" disabled={up===undefined} aria-label={tr("Redondear hacia arriba")} onClick={()=>setDraft(up)}><Plus/></Button>
+      </div>
+      {value<Math.round(q.cost*100)&&<p className="text-amber" role="alert">{tr("Este precio queda por debajo del costo unitario.")}</p>}
+      <Button className="full" disabled={value===base||(value===q.adjustedCents&&limit===saved?.limit)}
+        onClick={()=>save(value)}>{tr("Guardar precio ajustado")}</Button>
+      {saved&&<Button className="full" variant="ghost" onClick={()=>save()}>{tr("Usar precio sugerido")}</Button>}
+    </details>
+  </div>
 }
 
 export function SaleDetail({model,state,setState,exchange}:QuoteProps&Editor){
@@ -138,6 +198,8 @@ export function SaleDetail({model,state,setState,exchange}:QuoteProps&Editor){
     <header><strong>{tr("Venta sugerida por unidad")}</strong>
       {q.price!==null && <Amount value={q.price} currency={cfg.currency} fx={exchange.fx}/>}
     </header>
+    <PriceRounding key={[model.n,cfg.currency,q.suggestedCents].join("-")} model={model} q={q}
+      state={state} setState={setState} exchange={exchange}/>
     {q.missing.length>0 && <p>{tr("Agrega los precios que faltan para cotizar.")}</p>}
     {q.needsRate && <p>{tr("Se necesita el tipo de cambio para cotizar.")}</p>}
     {q.unknownWeight && <p>{tr("Falta el peso del negro de Pidgeot.")}</p>}

@@ -57,3 +57,17 @@
 .conversion-info {padding:12px;background:var(--secondary);border-radius:12px;font-size:var(--label)}
 .conversion-info p {margin:4px 0}
 .roll-form {max-height:60dvh;overflow:auto;padding:4px}
+
+.price-rounding header {margin-top:8px}
+.price-rounding summary {display:flex;align-items:center;gap:8px}
+.price-rounding summary::before {content:"›";font-size:20px}
+.price-rounding details[open] summary::before {transform:rotate(90deg)}
+.price-rounding legend {font-size:13px;color:var(--muted-foreground)}
+.round-limits {display:grid;grid-template-columns:repeat(3,1fr);background:var(--track);border-radius:14px;padding:4px;margin-top:6px}
+.round-limits button {min-height:44px;font-weight:600;border-radius:11px}
+.round-limits button[aria-pressed=true] {background:var(--selected);box-shadow:0 1px 4px #0002}
+.round-step {display:grid;grid-template-columns:44px 1fr 44px;gap:6px;align-items:center;margin-block:12px}
+.round-step button {width:44px;height:44px}
+.round-step output {text-align:center;font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.round-step small {display:block;font-size:13px;color:var(--muted-foreground)}
+.price-rounding p[role=alert] {color:var(--foreground);border-left:3px solid #f59e0b;padding:6px 10px;margin-bottom:12px}
