@@ -1,7 +1,9 @@
 import {Photo} from "./components/ModelPhoto"
 import {ModelPicker} from "./components/ModelPicker"
-import {regions,places,inRegion,baseNumber,matchesGroup,species} from "./lib/taxonomy"
-import {hasRecipe,matchesEntry,type Entry} from "./lib/regions"
+import {CatalogFilters,kindLabel,regionLabel} from "./components/CatalogFilters"
+import {filterRows,filterCatalog,reconcile,type Filters} from "./lib/catalogFilters"
+import {baseNumber,species} from "./lib/taxonomy"
+import {hasRecipe,type Entry} from "./lib/regions"
 import {previews} from "./lib/catalog"
 import {StockPage,StockSwitch,t} from "./components/Stock"
 import {StockProduction} from "./components/StockProduction"
@@ -25,7 +27,7 @@ import {motion, MotionConfig} from "motion/react"
 import {Sun, Moon, Maximize2} from "lucide-react"
 import {Toaster} from "sonner"
 import {useEffect,useMemo,useRef,useState,type ReactNode} from "react"
-import {LockKeyhole,Grid2X2,Layers,Calculator,History,Search,Plus,Minus,ArrowUpRight,ArrowRight,ArrowDownToLine,Upload,Package,Boxes,AlertTriangle,Check,Trash2,Settings2,ExternalLink,ChevronsUpDown,ShoppingCart,X,PanelLeft,House,ChevronRight,Info,Database,Printer,SlidersHorizontal,CheckCircle2} from "lucide-react"
+import {LockKeyhole,Grid2X2,Layers,Calculator,History,Search,Plus,Minus,ArrowUpRight,ArrowRight,ArrowDownToLine,Upload,Package,Boxes,AlertTriangle,Check,Trash2,Settings2,ExternalLink,ChevronsUpDown,ShoppingCart,X,PanelLeft,House,ChevronRight,Info,Database,Printer,CheckCircle2} from "lucide-react"
 import {toast} from "sonner"
 import {Button} from "@/components/ui/button"
 import {Card,CardContent,CardHeader,CardTitle,CardDescription} from "@/components/ui/card"
@@ -122,7 +124,6 @@ function App(){
    document.querySelector('meta[name="theme-color"]')?.setAttribute("content",light?"#f6f7fa":"#111113")
    try {localStorage.setItem("studio-theme",theme)} catch {toast.error(tr("No se pudo guardar el tema"))}
  },[light])
- const [filtersOpen,setFiltersOpen]=useState(false)
  const [bulk,setBulk]=useState(false)
  const [review,setReview]=useState(false)
  const exchange=useExchange()
@@ -143,16 +144,8 @@ function App(){
  },[models])
  const entries=useMemo<Entry[]>(()=>[...models,...previews],[models])
  const modelById=useMemo(()=>Object.fromEntries(entries.map(m=>[m.n,m])),[entries])
- const [region,setRegion]=useState("all")
- const [place,setPlace]=useState("all")
- const [kind,setKind]=useState("all")
+ const [filters,setFilters]=useState<Filters>({})
  const [limit,setLimit]=useState(48)
- const kinds=[
-   ["all",t("Todas las categorías","All categories")],["species",t("Pokémon estándar","Standard Pokémon")],
-   ["mega",t("Megaevoluciones","Mega Evolutions")],["variant",t("Variantes N3D","N3D variants")],
-   ["special",t("Especiales","Specials")],["announced",t("Anunciados sin número","Unnumbered announcements")]
- ]
- const regionLabel=(r:string)=>r==="Desconocida"?t("Desconocida","Unknown"):r==="Unova/Teselia"?t("Teselia / Unova","Unova / Teselia"):r
  const [blackWeight,setBlackWeight]=useState(state.pidgeotBlackCg?String(state.pidgeotBlackCg/100):"")
  const [stockQuery,setStockQuery]=useState(location.hash)
  const [page,setPage]=useState<Page>(pageFromHash)
@@ -176,16 +169,13 @@ function App(){
  const entry:Entry|null=detailId===null?null:modelById[detailId]
  const detail=entry&&hasRecipe(entry)?entry:null
  const [detailQty,setDetailQty]=useState(1)
-const [availability,setAvailability]=useState("all")
  const [quick,setQuick]=useState(false)
  const [confirm,setConfirm]=useState<"clear"|"production"|null>(null)
  const [backup,setBackup]=useState(false)
  const [pendingImport,setPendingImport]=useState<State|null>(null)
  const [saved,setSaved]=useState(true)
  const [query,setQuery]=useState("")
- const [category,setCategory]=useState("all")
  const [sort,setSort]=useState("number")
- const [familyFilter,setFamilyFilter]=useState<number[]|null>(null)
  const [invQuery,setInvQuery]=useState("")
  const [invSeries,setInvSeries]=useState("all")
  const [invStatus,setInvStatus]=useState("all")
@@ -222,7 +212,7 @@ const [availability,setAvailability]=useState("all")
 const stocked=Object.values(owned).filter(Boolean).length
 const missing=(m:Model)=>stock?Object.keys(m.n===18?{...m.f,"25":0}:m.f).filter(id=>!m.f[id]||(stock[id]??0)<Math.ceil(m.f[id]*(100+state.reserve)/100)):missingFor(m,owned)
 const ready=models.filter(m=>!missing(m).length)
-function showReady(){setRegion("all");setKind("all");setPlace("all");setAvailability("ready");setCategory("all");setQuery("");setFamilyFilter(null);go("catalog")}
+function showReady(){resetFilters();setFilters({availability:"ready"});go("catalog")}
 function toggle(id:string){setState(s=>({...s,owned:{...s.owned,[id]:!s.owned[id]}}))}
 function control(id:string){
  if(stock)return <Button variant="outline" size="sm" className="stock-amount" onClick={()=>viewRolls(id)}><Package/>{grams(stock[id]??0)}</Button>
@@ -234,24 +224,17 @@ function control(id:string){
  const [showLocked,setShowLocked]=useState(()=>{
    try{return localStorage.getItem("studio-show-locked")!=="false"}catch{return true}
  })
- useEffect(()=>setLimit(48),[region,place,kind,category,availability,sort,query,familyFilter,showLocked])
- const visibleEntries=showLocked?entries:models
- const inGroup=(n:number)=>matchesGroup(n,kind,place)
- const inScope=(n:number)=>inRegion(n,region)&&inGroup(n)
+ useEffect(()=>setLimit(48),[filters,sort,query,showLocked])
  const isVisible=(n:number)=>showLocked||hasRecipe(modelById[n])
+ const rows=useMemo(()=>filterRows(entries,families,colors,m=>missing(m).length),[entries,owned,stock,state.reserve])
  function changeLockedVisibility(checked:boolean){
    setShowLocked(checked)
-   if(!checked&&familyFilter&&!familyFilter.some(n=>inScope(n)&&hasRecipe(modelById[n])))setFamilyFilter(null)
+   setFilters(reconcile(rows,filters,checked))
    try{localStorage.setItem("studio-show-locked",String(checked))}catch{}
  }
- const catalog=visibleEntries.filter(m=>{
-   if(!inGroup(m.n)||!matchesEntry(m,region,query,familyFilter))return false
-   if(!("f" in m))return category==="all"&&availability==="all"
-   return (availability==="all"||missing(m).length===(availability==="ready"?0:1))&&
-     (category==="all"||m.tier!=="Unknown"&&(category==="free")===(m.tier==="Free"))
- }).sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="weight"?
-   ("cg" in b?b.cg:-1)-("cg" in a?a.cg:-1):(baseNumber(a.n)??Infinity)-(baseNumber(b.n)??Infinity)||a.n-b.n)
- const visibleFamilies=families.filter(group=>group.some(n=>inScope(n)&&isVisible(n)))
+ const {matches,counts}=useMemo(()=>filterCatalog(rows,filters,showLocked,query),[rows,filters,showLocked,query])
+ const catalog=useMemo(()=>[...matches].sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="weight"?
+   ("cg" in b?b.cg:-1)-("cg" in a?a.cg:-1):(baseNumber(a.n)??Infinity)-(baseNumber(b.n)??Infinity)||a.n-b.n),[matches,sort])
  const lockedLabel=t("Bloqueado · Sin receta","Locked · No recipe")
  const inventory=Object.entries(colors).filter(([id,c])=>{
 const key=normalize(invQuery)
@@ -291,19 +274,10 @@ const key=normalize(invQuery)
    })
  }
  function resetFilters(){
-   setRegion("all");setKind("all");setPlace("all")
-   setAvailability("all")
+   setFilters({})
    setQuery("")
-   setCategory("all")
-   setFamilyFilter(null)
    setSort("number")
  }
- const filterLabels=[
-   region!=="all"?regionLabel(region):"",place!=="all"?place:"",kind!=="all"?kinds.find(k=>k[0]===kind)?.[1]:"",
-   category==="free"?tr("Gratuitos"):category==="paid"?tr("De pago"):"",
-   familyFilter?tr("Familia de")+" "+modelById[familyFilter.find(isVisible)??familyFilter[0]].name:"",
-   sort==="name"?tr("Nombre A–Z"):sort==="weight"?tr("Mayor consumo"):""
- ].filter(Boolean)
 
  const blockers=<>
    {calc.missing>0&&<Button variant="outline" className="resolve" onClick={()=>setReview(true)}>
@@ -437,46 +411,11 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
     </div>
    </>}
    {page==="catalog"&&<>
-    <div className="catalog-groups">
-      <label>{t("Región de debut","Debut region")}
-        <select value={region} onChange={e=>{setRegion(e.target.value);setFamilyFilter(null);setCategory("all")}}>
-          <option value="all">{t("Todas","All")}</option>
-          {regions.map(r=><option key={r} value={r}>{regionLabel(r)}</option>)}
-        </select>
-      </label>
-      <label>{t("Lugar de aparición","Location")}
-        <select value={place} onChange={e=>{setPlace(e.target.value);setFamilyFilter(null)}}>
-          <option value="all">{t("Todos","All")}</option>
-          {places.map(r=><option key={r.name} value={r.name}>{regionLabel(r.name)}</option>)}
-        </select>
-      </label>
-      <label>{t("Categoría","Category")}
-        <select value={kind} onChange={e=>{setKind(e.target.value);setFamilyFilter(null)}}>
-          {kinds.map(([id,name])=><option key={id} value={id}>{name}</option>)}
-        </select>
-      </label>
-    </div>
-    <div className="catalog-search">
-      <div className="search"><Search size={17}/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder={tr("Nombre o número")} aria-label={tr("Buscar Pokémon")}/></div>
-      <Button variant="outline" className="filter-toggle" aria-pressed={filtersOpen} aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}><SlidersHorizontal/> {tr("Filtros")}</Button>
-      <div className={"filter-fields "+(filtersOpen?"expanded":"")}>
-        <label className="locked-toggle">
-          <input type="checkbox" checked={showLocked} onChange={e=>changeLockedVisibility(e.target.checked)}/>
-          {t("Mostrar bloqueados","Show locked Pokémon")}
-        </label>
-        {(region==="all"||region==="Kanto")&&<SelectBox label={tr("Acceso al diseño")} value={category} onChange={setCategory} options={[["all",tr("Todos los diseños")],["free",tr("Gratuitos")],["paid",tr("De pago")]]}/>}
-        <SelectBox label={tr("Familia")} value={String(familyFilter?.[0]??"all")} onChange={v=>setFamilyFilter(families.find(group=>group[0]===Number(v))??null)}
-          options={[["all",tr("Todas las familias")],...visibleFamilies.map(group=>[String(group[0]),tr("Familia de")+" "+modelById[group.find(isVisible)!].name] as [string,string])]}/>
-        <SelectBox label={tr("Ordenar modelos")} value={sort} onChange={setSort} options={[["number",tr("N.º Pokédex")],["name",tr("Nombre A–Z")],["weight",tr("Mayor consumo")]]}/>
-      </div>
-    </div>
+    <CatalogFilters filters={filters} counts={counts}
+      change={(key,id)=>setFilters(reconcile(rows,{...filters,[key]:id},showLocked,id?query:""))}
+      reset={resetFilters} query={query} setQuery={setQuery} sort={sort} setSort={setSort}
+      showLocked={showLocked} toggleLocked={changeLockedVisibility} stocked={stocked} inventory={()=>go("inventory")}/>
     {catalog.slice(0,limit).some(m=>m.n===1026)&&<p className="region-note">{t("* El número de Browt es provisional según N3D.","* Browt’s number is provisional according to N3D.")}</p>}
-    {showLocked&&region!=="all"&&previews.some(m=>inScope(m.n))&&<p className="region-note">{t("Los modelos sin receta están bloqueados hasta que se confirmen los filamentos y gramajes.","Models without a recipe are locked until filaments and weights are confirmed.")}</p>}
-    {(filterLabels.length>0||availability!=="all"||query)&&<div className="flex flex-wrap gap-2 items-center mb-3">
-      {filterLabels.map((t,i)=><Badge variant="secondary" key={i}>{t}</Badge>)}
-      <Button size="sm" variant="ghost" onClick={resetFilters}>{tr("Limpiar filtros")} <X/></Button>
-    </div>}
-<div className="toolbar availability-filters"><div className="segments">{[["all",tr("Todos")],["ready",tr("Listos ·")+" "+ready.filter(m=>inScope(m.n)).length],["one",tr("Falta un color")]].map(([v,t])=><Button key={v} size="sm" aria-pressed={availability===v} variant={availability===v?"default":"outline"} onClick={()=>setAvailability(v)}>{t}</Button>)}</div><Button variant="ghost" size="sm" onClick={()=>go("inventory")}>{tr("Mis colores ·")} {stocked}/49 <ArrowRight/></Button></div>
 <div className="result-line"><span aria-live="polite">{catalog.length} {catalog.length===1?t("ficha","entry"):t("fichas","entries")}</span>
    <Button size="sm" variant="outline" onClick={()=>setBulk(true)}><Boxes/> {tr("Acciones de lote")}</Button>
  </div>
@@ -606,7 +545,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
         <div className="product-info">
           <div className="product-meta"><PokemonTypes number={detail.n}/><span>{dexNo(detail.n)}</span></div>
           <DialogTitle>{detail.name}</DialogTitle>
-          <p className="catalog-caption">{regionLabel(species[detail.n].region)} · {kinds.find(k=>k[0]===species[detail.n].kind)?.[1]}</p>
+          <p className="catalog-caption">{regionLabel(species[detail.n].region)} · {kindLabel(species[detail.n].kind)}</p>
           <DialogDescription className="sr-only">{tr("Ficha del modelo y consumo por unidad.")}</DialogDescription>
           <dl className="product-stats">
             <div>
@@ -633,7 +572,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
       <div className="detail-family">
         <div className="family-heading">
           <h3>{tr("Familia evolutiva")}</h3>
-          <button aria-label={tr("Ver familia en catálogo")} onClick={()=>{setRegion("all");setKind("all");setPlace("all");setAvailability("all");setFamilyFilter(families.find(g=>g.includes(detail.n))||[detail.n]);setCategory("all");setQuery("");setDetailOpen(false);go("catalog")}}>
+          <button aria-label={tr("Ver familia en catálogo")} onClick={()=>{resetFilters();setFilters({family:String(families.find(g=>g.includes(detail.n))?.[0]??detail.n)});setDetailOpen(false);go("catalog")}}>
             {tr("Ver familia")} <ArrowRight size={15}/>
           </button>
         </div>

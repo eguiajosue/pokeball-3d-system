@@ -6,6 +6,12 @@ El catálogo consolidado proviene de Pokebolas-N3D-Regiones (1).json del 30 de d
 
 Los identificadores internos en species.json son persistentes. Las formas y variantes usan sus propias claves a partir de 2001 y 3001, respectivamente. Para las futuras importaciones hay que conservar la correspondencia con key y nunca reasignar un identificador por orden de aparición. Los lotes, ajustes e historiales utilizan esos identificadores y la interfaz muestra el número de la especie base. Las fotos de los diseños son locales. Las ilustraciones de referencia adicionales se cargan bajo demanda desde [PokéAPI](https://github.com/PokeAPI/sprites), con un icono local de respaldo.
 
+## Filtros del catálogo
+
+La región de origen limita los lugares de aparición. Al cambiar cualquiera de estos dos filtros se conservan las selecciones compatibles. Los demás menús muestran el número de fichas posibles al sustituir el valor actual. Los totales incluyen variantes y pueden solaparse si un Pokémon tiene dos tipos o usa varios filamentos.
+
+El color de la especie procede de [PokéAPI](https://pokeapi.co/api/v2/pokemon-color/) y las formas heredan el color de su especie base. Las fichas sin color confirmado no entran al filtrar por color. Las miniaturas de región son ejemplos de Pokémon de cada región de [PokeAPI/sprites](https://github.com/PokeAPI/sprites). Ambos recursos se sirven localmente. Los filtros de filamento y acabado usan las recetas de N3D.
+
 ## Desarrollo
 ```bash
 npm ci

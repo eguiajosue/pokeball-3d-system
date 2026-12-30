@@ -4,7 +4,7 @@ import source from "@/data/types.json"
 
 // PokéAPI /api/v2/type/1–18, indexed by National Pokédex number and slot.
 const types: Record<number, string[]> = source
-const palette: Record<string, string> = {
+export const palette: Record<string, string> = {
   Normal: "#a89787", Lucha: "#dc4747", Volador: "#8095f5",
   Veneno: "#b754d4", Tierra: "#ce8344", Roca: "#b39a45",
   Bicho: "#99ba20", Fantasma: "#845abd", Acero: "#7296aa",
@@ -13,7 +13,7 @@ const palette: Record<string, string> = {
   Dragón: "#6850f5", Hada: "#ee80bc", Siniestro: "#796a79",
 }
 
-const englishTypes: Record<string,string> = {
+export const englishTypes: Record<string,string> = {
   Lucha:"Fighting",Volador:"Flying",Veneno:"Poison",Tierra:"Ground",Roca:"Rock",
   Bicho:"Bug",Fantasma:"Ghost",Acero:"Steel",Fuego:"Fire",Agua:"Water",Planta:"Grass",
   Eléctrico:"Electric",Psíquico:"Psychic",Hielo:"Ice",Dragón:"Dragon",Hada:"Fairy",Siniestro:"Dark",
