@@ -435,21 +435,21 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
         {r==="all"?t("Todas","All"):r} <small>{visibleEntries.filter(m=>inRegion(m.n,r)).length}</small>
       </button>)}
     </div>
-    <label className="locked-toggle">
-      <input type="checkbox" checked={showLocked} onChange={e=>changeLockedVisibility(e.target.checked)}/>
-      {t("Mostrar bloqueados","Show locked Pokémon")}
-    </label>
-    {showLocked&&region!=="all"&&previews.some(m=>inRegion(m.n,region))&&<p className="region-note">{t("Los modelos sin receta están bloqueados hasta que se confirmen los filamentos y gramajes.","Models without a recipe are locked until filaments and weights are confirmed.")}</p>}
     <div className="catalog-search">
       <div className="search"><Search size={17}/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder={tr("Nombre o número")} aria-label={tr("Buscar Pokémon")}/></div>
       <Button variant="outline" className="filter-toggle" aria-pressed={filtersOpen} aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}><SlidersHorizontal/> {tr("Filtros")}</Button>
       <div className={"filter-fields "+(filtersOpen?"expanded":"")}>
+        <label className="locked-toggle">
+          <input type="checkbox" checked={showLocked} onChange={e=>changeLockedVisibility(e.target.checked)}/>
+          {t("Mostrar bloqueados","Show locked Pokémon")}
+        </label>
         {(region==="all"||region==="Kanto")&&<SelectBox label={tr("Acceso al diseño")} value={category} onChange={setCategory} options={[["all",tr("Todos los diseños")],["free",tr("Gratuitos")],["paid",tr("De pago")]]}/>}
         <SelectBox label={tr("Familia")} value={String(familyFilter?.[0]??"all")} onChange={v=>setFamilyFilter(families.find(group=>group[0]===Number(v))??null)}
           options={[["all",tr("Todas las familias")],...visibleFamilies.map(group=>[String(group[0]),tr("Familia de")+" "+modelById[group.find(isVisible)!].name] as [string,string])]}/>
         <SelectBox label={tr("Ordenar modelos")} value={sort} onChange={setSort} options={[["number",tr("N.º Pokédex")],["name",tr("Nombre A–Z")],["weight",tr("Mayor consumo")]]}/>
       </div>
     </div>
+    {showLocked&&region!=="all"&&previews.some(m=>inRegion(m.n,region))&&<p className="region-note">{t("Los modelos sin receta están bloqueados hasta que se confirmen los filamentos y gramajes.","Models without a recipe are locked until filaments and weights are confirmed.")}</p>}
     {(filterLabels.length>0||availability!=="all"||query)&&<div className="flex flex-wrap gap-2 items-center mb-3">
       {filterLabels.map(t=><Badge variant="secondary" key={t}>{t}</Badge>)}
       <Button size="sm" variant="ghost" onClick={resetFilters}>{tr("Limpiar filtros")} <X/></Button>
