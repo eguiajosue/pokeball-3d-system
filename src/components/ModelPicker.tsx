@@ -2,7 +2,7 @@ import {InfiniteResults} from "./InfiniteResults"
 import {useRef, useState} from "react"
 import {Check, Minus, Plus, Search} from "lucide-react"
 import {dexNo, grams, normalize, type Model, type Order} from "@/lib/domain"
-import {baseNumber} from "@/lib/taxonomy"
+import {baseNumber,generationOf} from "@/lib/taxonomy"
 import {language, tr} from "@/lib/i18n"
 import {Photo} from "./ModelPhoto"
 
@@ -16,6 +16,7 @@ type Props={
 export function ModelPicker({models,order,onChange,existing}:Props){
   const t=(es:string,en:string)=>language==="en"?en:es
   const [query,setQuery]=useState("")
+  const [generation,setGeneration]=useState("")
   const [onlySelected,setOnlySelected]=useState(false)
   const [limit,setLimit]=useState(24)
   const grid=useRef<HTMLDivElement>(null)
@@ -25,7 +26,9 @@ export function ModelPicker({models,order,onChange,existing}:Props){
   }
   const term=normalize(query)
   const chosen=Object.keys(order).length
+  const generations=[...new Set(models.map(m=>generationOf(m.n)).filter(Boolean))].sort((a,b)=>Number(a)-Number(b))
   const matches=models.filter(m=>
+    (!generation||generationOf(m.n)===generation)&&
     (!onlySelected||order[m.n])&&
     (normalize(m.name).includes(term)||baseNumber(m.n)===Number(term)))
   function change(id:number,qty:number){
@@ -43,9 +46,13 @@ export function ModelPicker({models,order,onChange,existing}:Props){
         <input type="search" placeholder={tr("Nombre o número")} aria-label={tr("Buscar Pokémon")}
           value={query} onChange={e=>{setQuery(e.target.value);restart()}}/>
       </div>
+      <select aria-label={t("Generación","Generation")} value={generation} onChange={e=>{setGeneration(e.target.value);restart()}}>
+        <option value="">{t("Todas las generaciones","All generations")}</option>
+        {generations.map(id=><option key={id} value={id}>{t("Generación","Generation")} {id}</option>)}
+      </select>
       <button type="button" aria-pressed={onlySelected}
         disabled={!chosen&&!onlySelected}
-        onClick={()=>{setOnlySelected(!onlySelected);setQuery("");restart()}}>
+        onClick={()=>{setOnlySelected(!onlySelected);setQuery("");setGeneration("");restart()}}>
         <Check size={16}/>{t("Selección","Selected")} · {chosen}
       </button>
     </div>
@@ -74,7 +81,7 @@ export function ModelPicker({models,order,onChange,existing}:Props){
       <InfiniteResults root={grid} limit={limit} total={matches.length} step={24} setLimit={setLimit}/>
       {!matches.length&&<div className="picker-empty" role="status">
         {tr("Sin resultados")}
-        <button type="button" onClick={()=>{setOnlySelected(false);setQuery("")}}>{tr("Limpiar filtros")}</button>
+        <button type="button" onClick={()=>{setOnlySelected(false);setQuery("");setGeneration("");restart()}}>{tr("Limpiar filtros")}</button>
       </div>}
     </div>
   </div>

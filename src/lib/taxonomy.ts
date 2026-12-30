@@ -17,3 +17,14 @@ export function matchesGroup(n:number,kind:string,place:string){
  return locationsByName.get(place)?.has(info.base)??false
 }
 const locationsByName=new Map(places.map(x=>[x.name,x.ids]))
+
+// Variants and Mega Evolutions inherit the original species' debut generation.
+const generationEnds=[151,251,386,493,649,721,809,905,1025]
+export function generationOf(n:number):string {
+ const info=species[n]
+ if(info?.region==="Winds / Waves")return "10"
+ const base=info?.base
+ if(!base)return ""
+ const index=generationEnds.findIndex(end=>base<=end)
+ return index<0?"":String(index+1)
+}

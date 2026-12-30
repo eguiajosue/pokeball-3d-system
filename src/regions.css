@@ -60,6 +60,7 @@
   margin-bottom:10px;
   grid-template-columns:repeat(5,minmax(0,1fr));
 }
+.facet-primary {grid-template-columns:repeat(6,minmax(0,1fr))}
 .facet-search {grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center}
 .facet-search .search {min-width:0;max-width:none}
 .facet-search .search input,.facet-search button,.facet-search .locked-toggle,.facet-sort {min-height:44px}
@@ -116,12 +117,12 @@
 @container (max-width:1020px){
   .facet-row {grid-template-columns:repeat(6,minmax(0,1fr))}
   .facet-row .facet {grid-column:span 2}
-  .facet-row .facet:nth-last-child(-n+2) {grid-column:span 3}
+  #more-fields .facet:nth-last-child(-n+2) {grid-column:span 3}
 }
 @container (max-width:710px){
   .facet-search,.facet-row {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .facet-search>.search,.facet-row .facet:last-child {grid-column:1/-1}
-  .facet-row .facet:not(:last-child) {grid-column:span 1}
+  .facet-search>.search,#more-fields .facet:last-child {grid-column:1/-1}
+  .facet-row .facet,#more-fields .facet:not(:last-child) {grid-column:span 1}
   .facet-search .locked-toggle {width:100%;padding-inline:6px;justify-content:center;font-size:12px}
   .facet-full,.facet-chips .basic-chip {display:none}
   .facet-short {display:block}

@@ -1,5 +1,5 @@
 import {useState} from "react"
-import {Map,MapPin,Palette,Shapes,Tags,Spool,Layers,Network,KeyRound,SwatchBook,Search,SlidersHorizontal,X,ArrowRight,ArrowUpDown,Globe2,HelpCircle,Flame,Droplet,Leaf,Zap,Snowflake,Wind,Bug,Mountain,Moon,Heart,Ghost,Shield,Brain,Swords,Skull,Orbit,Sun,type LucideIcon} from "lucide-react"
+import {History,Map,MapPin,Palette,Shapes,Tags,Spool,Layers,Network,KeyRound,SwatchBook,Search,SlidersHorizontal,X,ArrowRight,ArrowUpDown,Globe2,HelpCircle,Flame,Droplet,Leaf,Zap,Snowflake,Wind,Bug,Mountain,Moon,Heart,Ghost,Shield,Brain,Swords,Skull,Orbit,Sun,type LucideIcon} from "lucide-react"
 import {Button} from "./ui/button"
 import {Input} from "./ui/input"
 import {Select,SelectTrigger,SelectContent,SelectItem} from "./ui/select"
@@ -17,13 +17,14 @@ const body:Record<string,[string,string]>={
   pink:["Rosa","#fa92bf"],purple:["Morado","#9859d6"],red:["Rojo","#ef4242"],white:["Blanco","#fff"],yellow:["Amarillo","#ffce28"]
 }
 const symbols:Record<string,LucideIcon>={Fuego:Flame,Agua:Droplet,Planta:Leaf,Eléctrico:Zap,Hielo:Snowflake,Volador:Wind,Bicho:Bug,Tierra:Mountain,Siniestro:Moon,Hada:Heart,Fantasma:Ghost,Acero:Shield,Psíquico:Brain,Lucha:Swords,Veneno:Skull,Normal:Orbit}
-const icons:Record<Field,LucideIcon>={region:Map,place:MapPin,type:Shapes,body:Palette,kind:Tags,filament:Spool,material:Layers,count:SwatchBook,family:Network,access:KeyRound,availability:Layers}
+const icons:Record<Field,LucideIcon>={generation:History,region:Map,place:MapPin,type:Shapes,body:Palette,kind:Tags,filament:Spool,material:Layers,count:SwatchBook,family:Network,access:KeyRound,availability:Layers}
 export const regionLabel=(r:string)=>r==="Desconocida"?t("Desconocida","Unknown"):r==="Unova/Teselia"?t("Teselia / Unova","Unova / Teselia"):r
 export function kindLabel(k:string){
   return ({species:t("Pokémon estándar","Standard Pokémon"),mega:t("Megaevoluciones","Mega Evolutions"),variant:t("Variantes N3D","N3D variants"),special:t("Especiales","Specials"),announced:t("Anunciados sin número","Unnumbered announcements")} as Record<string,string>)[k]
 }
 function option(key:Field,id:string){
   switch(key){
+    case "generation":return t("Generación ","Generation ")+id
     case "region":case "place":return regionLabel(id)
     case "kind":return kindLabel(id)
     case "type":return t(id,englishTypes[id]??id)
@@ -73,13 +74,13 @@ type Props={
   query:string;setQuery:(q:string)=>void;sort:string;setSort:(s:string)=>void
   showLocked:boolean;toggleLocked:(v:boolean)=>void;stocked:number;inventory:()=>void
 }
-const basic:Field[]=["region","place","type","body","kind"]
+const basic:Field[]=["generation","region","place","type","body","kind"]
 const advanced:Field[]=["filament","material","count","access","family"]
 
 export function CatalogFilters({filters,counts,change,reset,query,setQuery,sort,setSort,showLocked,toggleLocked,stocked,inventory}:Props){
   const [more,setMore]=useState(false)
   const labels:Record<Field,string>={
-    region:t("Región de origen","Debut region"),place:t("Lugar de aparición","Location"),type:t("Tipo de Pokémon","Pokémon type"),
+    generation:t("Generación","Generation"),region:t("Región de origen","Debut region"),place:t("Lugar de aparición","Location"),type:t("Tipo de Pokémon","Pokémon type"),
     body:t("Color del Pokémon","Pokémon color"),kind:t("Categoría","Category"),family:t("Familia evolutiva","Evolution family"),
     filament:t("Color de filamento","Filament color"),material:t("Acabado PLA","PLA finish"),count:t("N.º de colores","Color count"),
     access:tr("Acceso al diseño"),availability:t("Disponibilidad","Availability")
@@ -102,7 +103,7 @@ export function CatalogFilters({filters,counts,change,reset,query,setQuery,sort,
       <p>{t("El color del Pokémon corresponde a la especie. El filamento y el número de colores corresponden a la receta de impresión.","Pokémon color describes the species. Filament and color count come from the print recipe.")}</p>
     </div>
     <details className="facet-guide"><summary>{t("¿Cómo elijo los filtros?","How do filters work?")}</summary>
-      <p>{t("La región indica dónde apareció por primera vez un Pokémon. El lugar indica dónde puedes encontrarlo. Si no conoces su nombre, prueba con un color o un tipo, como Agua o Fuego.","Region is where a Pokémon debuted. Location is where it can be found. If you don't know its name, try a color or a type like Water or Fire.")}</p>
+      <p>{t("La generación indica en qué grupo de juegos debutó la especie original, incluidas sus variantes. La región indica dónde apareció por primera vez un Pokémon. El lugar indica dónde puedes encontrarlo. Si no conoces su nombre, prueba con un color o un tipo, como Agua o Fuego.","Generation groups designs by the game generation in which the original species debuted. Region is where a Pokémon debuted. Location is where it can be found. If you don't know its name, try a color or a type like Water or Fire.")}</p>
       <p>{t("Los números cuentan diseños, incluidas las variantes. En Más filtros puedes buscar por el material que tienes o por la cantidad de colores que necesitas.","Counts include alternate designs. Use More filters to find models by the materials you have or the number of colors required.")}</p>
     </details>
     {(active.length>0||query||sort!=="number")&&<div className="facet-chips">

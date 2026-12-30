@@ -51,3 +51,19 @@ test("A mixed recipe only offers colors in the chosen finish",()=>{
   const basic=filterCatalog(rows,{filament:"29"},false,"")
   assert.deepEqual([...basic.counts.material.keys()],["PLA Basic"])
 })
+
+test("Generation filters by original species and resets incompatible regions",()=>{
+  const expected=[151,100,135,107,156,72,88,96,120,1]
+  const {counts}=filterCatalog(rows,{kind:"species"},true,"")
+  assert.equal(counts.generation.size,10)
+  expected.forEach((count,i)=>{
+    const {matches}=filterCatalog(rows,{generation:String(i+1),kind:"species"},true,"")
+    assert.equal(matches.length,count)
+  })
+  const first=filterCatalog(rows,{generation:"1"},true,"")
+  assert.ok(first.matches.some(m=>species[m.n].kind==="mega"))
+  assert.deepEqual([...first.counts.region.keys()],["Kanto"])
+  assert.deepEqual(reconcile(rows,{generation:"2",region:"Kanto",type:"Agua"},true),{generation:"2",type:"Agua"})
+  assert.equal(filterCatalog(rows,{generation:"10"},true,"").matches.length,3)
+  assert.equal(filterCatalog(rows,{generation:"1"},false,"Pikachu").matches.some(m=>m.n===25),true)
+})

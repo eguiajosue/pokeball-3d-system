@@ -12,7 +12,7 @@
 .picker-tools {margin-bottom:12px}
 .picker-search {position:relative;flex:1;min-width:0}
 .picker-search svg {position:absolute;left:12px;top:14px;color:var(--muted-foreground)}
-.model-picker .picker-tools input,.picker-tools button {
+.model-picker .picker-tools input,.picker-tools select,.picker-tools button {
   border:1px solid var(--border);
   height:44px;
   border-radius:12px;
@@ -92,6 +92,12 @@
 .quick-dialog .picker-grid {max-height:min(51dvh,530px)}
 @media(min-width:701px){
   [role=dialog].quick-dialog {max-width:min(840px,94vw)!important}
+}
+.picker-tools select {padding-inline:8px;font-size:13px;min-width:0;color:inherit}
+@container (max-width:540px) {
+  .picker-tools {flex-wrap:wrap}
+  .picker-search {flex-basis:100%}
+  .picker-tools select {flex:1}
 }
 @container (max-width:350px) {
   .picker-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
