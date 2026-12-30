@@ -1,4 +1,7 @@
 const english = {
+  "Barra lateral":"Sidebar",
+  "Lote":"Batch",
+  "Colores":"Colors",
   "Ver historial": "View history",
   "Reintentar": "Retry",
   "Reintentar carga del taller": "Retry loading workshop",

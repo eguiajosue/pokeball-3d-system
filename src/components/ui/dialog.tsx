@@ -48,6 +48,38 @@ function DialogOverlay({
   )
 }
 
+function SheetHandle(){
+  const start=React.useRef<number|null>(null)
+  return <div className="sheet-handle" aria-hidden="true"
+    onPointerDown={e=>{
+      if(!e.isPrimary || e.button!==0)return
+      start.current=e.clientY
+      e.currentTarget.setPointerCapture(e.pointerId)
+    }}
+    onPointerMove={e=>{
+      if(start.current===null || !e.isPrimary)return
+      const sheet=e.currentTarget.parentElement!
+      sheet.style.transition="none"
+      sheet.style.translate="0 "+Math.max(0,e.clientY-start.current)+"px"
+    }}
+    onLostPointerCapture={e=>{
+      if(!e.isPrimary)return
+      const sheet=e.currentTarget.parentElement!
+      sheet.style.removeProperty("transition")
+      sheet.style.removeProperty("translate")
+      start.current=null
+    }}
+    onPointerUp={e=>{
+      if(!e.isPrimary || start.current===null)return
+      const sheet=e.currentTarget.parentElement!
+      if(e.clientY-start.current>72){
+        sheet.style.setProperty("--pulled",Math.max(0,e.clientY-start.current)+"px")
+        sheet.querySelector<HTMLButtonElement>(":scope > [data-slot=dialog-close]")?.click()
+      }
+    }}
+  />
+}
+
 function DialogContent({
   className,
   children,
@@ -61,12 +93,20 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        onOpenAutoFocus={event=>{
+          if(window.matchMedia("(max-width: 820px), (pointer:coarse) and (max-height:500px) and (max-width:960px)").matches){
+            const sheet=event.target as HTMLElement
+            event.preventDefault()
+            sheet.focus({preventScroll:true})
+          }
+        }}
         className={cn(
           "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
           className
         )}
         {...props}
       >
+        {showCloseButton && className!=="full-photo" && <SheetHandle/>}
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close

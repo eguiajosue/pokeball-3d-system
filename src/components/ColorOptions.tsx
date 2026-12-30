@@ -59,7 +59,7 @@ export function ColorOptions({ state, onChange }: {
             const item = direction(pair, state.owned)
             const active = enabled.includes(pair.key)
             return <label key={pair.key} className="match-option">
-              <input type="checkbox" checked={active} onChange={() => onChange(active
+              <input type="checkbox" role="switch" checked={active} onChange={() => onChange(active
                 ? enabled.filter(key => key !== pair.key)
                 : [...enabled, pair.key])} />
               <span>

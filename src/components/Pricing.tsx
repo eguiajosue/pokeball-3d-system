@@ -1,3 +1,4 @@
+import { PercentControl } from "./PercentControl"
 import { tr } from "@/lib/i18n"
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react"
 import { DollarSign, Pencil, ArrowRight } from "lucide-react"
@@ -166,6 +167,7 @@ export function PriceSettings({state,setState,exchange,inventory}:Editor&{exchan
   }
   function field(key:"profit"|"machine"|"purchasePrice"|"usefulHours"|"electricity"|"watts"|"labor"|"packaging",label:string){
     const max=key==="profit"?(method==="margin"?99.99:1000):1e9
+    if(key==="profit")return <PercentControl label={label} value={cfg.profit} max={max} step={0.01} onChange={profit=>patch({profit})}/>
     return <label key={key+cfg[key]+currency}>{label}
       <Input type="number" min={0} max={max} step="any" placeholder="0" defaultValue={cfg[key]||""}
         onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.blur()}}
@@ -197,7 +199,7 @@ export function PriceSettings({state,setState,exchange,inventory}:Editor&{exchan
         {field("profit",method==="margin"?tr("Margen (%)"):tr("Recargo (%)"))}
       </div>
       <p>{tr("Con")} {money(100,currency)} {tr("de costo y")} {format(cfg.profit)} {tr("% de")} {method==="margin"?tr("margen"):tr("recargo")}{tr(", venderías en")} {money(method==="margin"?100/(1-cfg.profit/100):100+cfg.profit,currency)}.</p>
-      <label className="charge-reserve"><input type="checkbox" checked={cfg.includeReserve} onChange={e=>patch({includeReserve:e.target.checked})}/> {tr("Incluir la reserva de")} {state.reserve} {tr("% en el costo del material")}</label>
+      <label className="charge-reserve"><input type="checkbox" role="switch" checked={cfg.includeReserve} onChange={e=>patch({includeReserve:e.target.checked})}/> {tr("Incluir la reserva de")} {state.reserve} {tr("% en el costo del material")}</label>
     </section>
     <section>
       <h2>{tr("Gastos opcionales ·")} {currency}</h2>

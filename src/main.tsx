@@ -5,6 +5,7 @@ import "./index.css"
 import "./studio.css"
 import "./loading.css"
 import "./pricing.css"
+import "./platform.css"
 
 const root = document.getElementById("root")!
 
