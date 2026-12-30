@@ -1,3 +1,5 @@
+import { ColorRequest } from "./components/ColorRequest"
+import { ClipboardList } from "lucide-react"
 import { Remissions } from "./components/Remissions"
 import { FileText } from "lucide-react"
 import { ReserveControl } from "./components/PercentControl"
@@ -34,9 +36,9 @@ import {missingFor,calculate,dexNo,format,grams,initialState,normalize,registerP
 
 const WorkshopSettings = lazy(()=>import("@/components/Planner").then(module=>({default:module.WorkshopSettings})).catch(()=>({default:()=> <Button onClick={()=>location.reload()}>{tr("Reintentar carga del taller")}</Button>})))
 
-type Page="remissions"|"dashboard"|"catalog"|"inventory"|"calculator"|"planner"|"history"|"settings"
-const navigationItems=()=>[{id:"dashboard",label:tr("Inicio"),icon:House},{id:"catalog",label:tr("Catálogo"),icon:Grid2X2},{id:"inventory",label:tr("Filamentos"),icon:Layers},{id:"calculator",label:tr("Calculadora"),icon:Calculator},{id:"planner",label:tr("Placas y AMS"),icon:Printer},{id:"remissions",label:tr("Remisiones"),icon:FileText},{id:"history",label:tr("Historial"),icon:History},{id:"settings",label:tr("Configuración"),icon:Settings}] as const
-const pageTitles=():Record<Page,[string,string]>=>({remissions:[tr("Remisiones"),tr("Genera los dos comprobantes de entrega en PDF.")],dashboard:[tr("Panel de control"),tr("Planifica tu próxima impresión y controla tus materiales.")],catalog:[tr("Catálogo de Pokébolas"),tr("151 modelos de Kanto · Selecciona diseños para tu producción.")],inventory:[tr("Inventario de filamentos"),tr("Marca los colores que tienes para descubrir qué modelos puedes imprimir.")],calculator:[tr("Calculadora de producción"),tr("Combina modelos y calcula materiales, faltantes y rollos.")],planner:[tr("Placas y AMS"),tr("Deshabilitado")],settings:[tr("Configuración"),tr("Define cómo cotizar tus Pokébolas y organiza el taller.")],history:[tr("Historial de movimientos"),tr("Consulta los lotes registrados y sus consumos estimados.")]})
+type Page="requests"|"remissions"|"dashboard"|"catalog"|"inventory"|"calculator"|"planner"|"history"|"settings"
+const navigationItems=()=>[{id:"dashboard",label:tr("Inicio"),icon:House},{id:"catalog",label:tr("Catálogo"),icon:Grid2X2},{id:"inventory",label:tr("Filamentos"),icon:Layers},{id:"calculator",label:tr("Calculadora"),icon:Calculator},{id:"planner",label:tr("Placas y AMS"),icon:Printer},{id:"requests",label:tr("Solicitud de colores"),icon:ClipboardList},{id:"remissions",label:tr("Remisiones"),icon:FileText},{id:"history",label:tr("Historial"),icon:History},{id:"settings",label:tr("Configuración"),icon:Settings}] as const
+const pageTitles=():Record<Page,[string,string]>=>({requests:[tr("Solicitud de colores"),tr("Selecciona las Pokébolas y los filamentos que debe comprar Contabilidad.")],remissions:[tr("Remisiones"),tr("Genera los dos comprobantes de entrega en PDF.")],dashboard:[tr("Panel de control"),tr("Planifica tu próxima impresión y controla tus materiales.")],catalog:[tr("Catálogo de Pokébolas"),tr("151 modelos de Kanto · Selecciona diseños para tu producción.")],inventory:[tr("Inventario de filamentos"),tr("Marca los colores que tienes para descubrir qué modelos puedes imprimir.")],calculator:[tr("Calculadora de producción"),tr("Combina modelos y calcula materiales, faltantes y rollos.")],planner:[tr("Placas y AMS"),tr("Deshabilitado")],settings:[tr("Configuración"),tr("Define cómo cotizar tus Pokébolas y organiza el taller.")],history:[tr("Historial de movimientos"),tr("Consulta los lotes registrados y sus consumos estimados.")]})
 const storageKey="pokeball-studio-v2"
 function loadState():State {try{const s=localStorage.getItem(storageKey)??localStorage.getItem("pokeball-studio-v1");return s?validateState(JSON.parse(s),modelIds,colorIds):initialState}catch{return initialState}}
 function pageFromHash():Page{const p=location.hash.replace(/^#\/?/,"");return p!=="planner" && navigationItems().some(n=>n.id===p)?p as Page:"dashboard"}
@@ -272,7 +274,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
  const home=page==="dashboard"
  const themeLabel=light?tr("Activar modo oscuro"):tr("Activar modo claro")
  const saveLabel=saved?tr("Guardado local"):tr("Guardado no disponible")
- const navigation=(tabs=false)=>pages.filter(item=>!tabs||(item.id!=="settings"&&item.id!=="remissions")).map(({id,label,icon:Icon})=>{
+ const navigation=(tabs=false)=>pages.filter(item=>!tabs||(item.id!=="settings"&&item.id!=="remissions"&&item.id!=="requests")).map(({id,label,icon:Icon})=>{
    const active=page===id
    const text=tabs && id==="calculator"?tr("Lote"):tabs && id==="inventory"?tr("Colores"):label
    return <button key={id} title={label} aria-label={label} onClick={()=>id==="remissions"?startDelivery():go(id)}
@@ -325,7 +327,9 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
    {renderedPage!==page ? loadingPage : <>
    {!home&&<div className="page-heading">
      <div><h1>{pageInfo[page][0]}</h1><p>{pageInfo[page][1]}</p></div>
+     {page==="inventory"&&<Button onClick={()=>go("requests")}><ClipboardList/>{tr("Solicitud de colores")}</Button>}
      {page==="catalog"&&calc.pieces>0&&<Button className="desktop-lot" variant="outline" onClick={()=>go("calculator")}><ShoppingCart size={17}/> {tr("Ver lote")} {calc.pieces>0&&"("+calc.pieces+")"}</Button>}{page==="calculator"&&<Button variant="outline" onClick={()=>startDelivery(calc.pieces?"batch":undefined)}><FileText/>{tr("Remisiones")}</Button>}</div>}
+   {page==="requests"&&<ColorRequest state={state} models={models} originals={originals}/>}
    {page==="remissions"&&<Remissions key={dispatch.key} source={dispatch.source} state={state} setState={setState}
       models={models} exchange={exchange} openPidgeot={()=>openModel(modelById[18])} reset={()=>startDelivery()}/>}
    {page==="dashboard"&&<>
@@ -447,6 +451,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
        {calc.incomplete&&<div className="warning"><AlertTriangle size={17}/><span>{tr("Pidgeot no incluye el peso de negro en N3D. El total es parcial. Abre Pidgeot y registra el peso del negro obtenido de tu laminador para completar el cálculo.")}</span></div>}
        {calc.pieces>0&&<div className={"coverage "+(calc.missing?"warn":"ok")}>{calc.missing?<AlertTriangle size={18}/>:<CheckCircle2 size={18}/>}<span>{calc.missing?calc.missing+" "+tr("colores sin marcar"):tr("Tienes todos los colores")}</span></div>}
        {blockers}
+       <Button className="full" variant="outline" onClick={()=>go("requests")}><ClipboardList/>{tr("Solicitud de colores")}</Button>
        <Button className="full" variant="outline" onClick={()=>startDelivery("batch")}><FileText/>{tr("Remisiones")}</Button>
        <Button className="full" variant="outline" disabled={!calc.pieces} onClick={exportCSV}><ArrowDownToLine size={16}/> {tr("Descargar lista CSV")}</Button>
        <Button className="full" disabled={!calc.pieces||!!calc.missing||calc.incomplete} onClick={()=>setConfirm("production")} data-action="production"><Check size={16}/> {tr("Registrar producción")}</Button>

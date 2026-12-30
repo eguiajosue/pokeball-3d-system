@@ -1,4 +1,4 @@
-import { limits, roundingOptions, type Limit } from "@/lib/rounding"
+import { roundingOptions, maxAdjustment } from "@/lib/rounding"
 import { PercentControl } from "./PercentControl"
 import { tr } from "@/lib/i18n"
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react"
@@ -133,12 +133,13 @@ export function SaleBadge({model,state,exchange,open}:QuoteProps&{open:()=>void}
 function PriceRounding({model,state,setState,exchange,q}:QuoteProps&Editor&{q:ReturnType<typeof quote>}){
   const {currency}=q.cfg
   const saved=state.adjustments?.[model.n]?.[currency]
-  const [limit,setLimit]=useState<Limit>(saved?.limit??20)
   const [draft,setDraft]=useState(q.adjustedCents)
   const base=q.suggestedCents
   if(base===null||base<=0)return null
-  const options=roundingOptions(base,limit)
+  const options=roundingOptions(base,maxAdjustment)
   const value=draft!==undefined&&options.includes(draft)?draft:base
+  if(base%500===0)options.push(base)
+  options.sort((a,b)=>a-b)
   const down=options.filter(v=>v<value).at(-1)
   const up=options.find(v=>v>value)
   function save(cents?:number){
@@ -146,7 +147,7 @@ function PriceRounding({model,state,setState,exchange,q}:QuoteProps&Editor&{q:Re
     setState(current=>{
       const adjustments={...current.adjustments}
       const entry={...adjustments[model.n]}
-      if(cents!==undefined)entry[currency]={cents,limit}
+      if(cents!==undefined)entry[currency]={cents,limit:maxAdjustment}
       else delete entry[currency]
       if(entry.MXN||entry.USD)adjustments[model.n]=entry
       else delete adjustments[model.n]
@@ -163,15 +164,6 @@ function PriceRounding({model,state,setState,exchange,q}:QuoteProps&Editor&{q:Re
     </p>}
     <details>
       <summary>{tr("Redondear precio")}</summary>
-      <fieldset>
-        <legend>{tr("Límite desde el precio sugerido")} · {currency}</legend>
-        <div className="round-limits">
-          {limits.map(n=><button key={n} aria-pressed={limit===n} onClick={()=>{
-            setLimit(n)
-            if(!roundingOptions(base,n).includes(value))setDraft(undefined)
-          }}>±{n}</button>)}
-        </div>
-      </fieldset>
       <div className="round-step">
         <Button variant="outline" disabled={down===undefined} aria-label={tr("Redondear hacia abajo")} onClick={()=>setDraft(down)}><Minus/></Button>
         <output aria-live="polite"><strong>{money(value/100,currency)}</strong>
@@ -180,7 +172,7 @@ function PriceRounding({model,state,setState,exchange,q}:QuoteProps&Editor&{q:Re
         <Button variant="outline" disabled={up===undefined} aria-label={tr("Redondear hacia arriba")} onClick={()=>setDraft(up)}><Plus/></Button>
       </div>
       {value<Math.round(q.cost*100)&&<p className="text-amber" role="alert">{tr("Este precio queda por debajo del costo unitario.")}</p>}
-      <Button className="full" disabled={value===base||(value===q.adjustedCents&&limit===saved?.limit)}
+      <Button className="full" disabled={value===base||value===q.adjustedCents}
         onClick={()=>save(value)}>{tr("Guardar precio ajustado")}</Button>
       {saved&&<Button className="full" variant="ghost" onClick={()=>save()}>{tr("Usar precio sugerido")}</Button>}
     </details>

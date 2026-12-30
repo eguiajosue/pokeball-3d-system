@@ -1,7 +1,8 @@
 import { z } from "zod"
 
-export const limits = [5,20,50] as const
-export type Limit = typeof limits[number]
+// Existing backups retain the limit used when the price was saved.
+export const maxAdjustment = 50
+type Limit = 5 | 20 | typeof maxAdjustment
 const adjustment = z.object({
   cents:z.number().int().positive().multipleOf(500),
   limit:z.union([z.literal(5),z.literal(20),z.literal(50)])
