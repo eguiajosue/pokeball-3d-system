@@ -1,4 +1,5 @@
 const english = {
+  "Inventario":"Inventory",
   "Precio ajustado":"Adjusted price",
   "Redondear precio":"Round price",
   "Redondear hacia abajo":"Round down",

@@ -1,3 +1,4 @@
+import {balances} from "@/lib/stock"
 import { useState } from "react"
 import { Download, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
@@ -21,7 +22,8 @@ export function ColorRequest({state,models,originals}:Props){
   const [original,setOriginal]=useState(false)
   const [busy,setBusy]=useState(false)
   const selected=models.filter(m=>order[m.n])
-  const lines=requestLines(original?originals:models,order,state.reserve,state.owned,choices)
+  const stock=balances(state.stock)
+  const lines=requestLines(original?originals:models,order,state.reserve,state.owned,choices,stock)
   const requested=lines.filter(r=>r.selected)
   const valid=requested.length>0&&requested.every(validRolls)
   const canAdd=!!code&&Number.isInteger(+qty)&&+qty>0&&+qty+(order[code]??0)<=9999
@@ -96,7 +98,8 @@ export function ColorRequest({state,models,originals}:Props){
             <FilamentSample color={c}/>
             <span><strong>{c.name}</strong>
               <small>{c.series} · {c.code}</small>
-              <small>{row.have?tr("Disponible"):t("Faltante","Missing")} · {row.partial?tr("Peso por confirmar"):grams(row.required)}</small>
+              {stock&&<small>{tr("Disponible")} · {grams(row.available)}</small>}
+              <small>{row.have?(stock?tr("Requerido"):tr("Disponible")):t("Faltante","Missing")} · {row.partial?tr("Peso por confirmar"):grams(stock&&!row.have?row.shortage:row.required)}</small>
             </span>
           </label>
           <label>{tr("Rollos")}

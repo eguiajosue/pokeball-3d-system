@@ -1,9 +1,9 @@
 import { calculate, type Model, type Order, type Owned } from "./domain.ts"
 
 export type Selection = Record<string,{selected?:boolean;rolls?:string}>
-export function requestLines(models:Model[], order:Order, reserve:number, owned:Owned, choices:Selection){
+export function requestLines(models:Model[], order:Order, reserve:number, owned:Owned, choices:Selection, stock?:Record<string,number>){
   const active=models.filter(m=>order[m.n])
-  const calc=calculate(active,order,reserve,owned)
+  const calc=calculate(active,order,reserve,owned,stock)
   return calc.rows.map(row=>{
     const choice=choices[row.id]
     const partial=calc.incomplete&&row.id==="25"
