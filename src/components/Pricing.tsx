@@ -141,7 +141,7 @@ export function SaleDetail({model,state,setState,exchange}:QuoteProps&Editor){
     {q.missing.length>0 && <p>{tr("Agrega los precios que faltan para cotizar.")}</p>}
     {q.needsRate && <p>{tr("Se necesita el tipo de cambio para cotizar.")}</p>}
     {q.unknownWeight && <p>{tr("Falta el peso del negro de Pidgeot.")}</p>}
-    <details open={q.missing.length>0 || undefined}>
+    <details key={model.n}>
       <summary>{tr("Costos y precios de filamento")}</summary>
       {q.materials.map(({id,cg,cost})=><div className="cost-row" key={id}>
         <span>{colors[id].name} · {cg?grams(cg):tr("Sin peso")}{cost!=null && <small>{money(cost,cfg.currency)}</small>}</span>

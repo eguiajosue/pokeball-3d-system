@@ -197,7 +197,8 @@ const key=normalize(invQuery)
   return (!key||normalize(c.name+" "+c.es+" "+c.code).includes(key))&&(invSeries==="all"||invSeries===c.series)&&(invStatus==="all"||!!state.owned[id]===(invStatus==="in"))
  }).sort(([,a],[,b])=>a.name.localeCompare(b.name))
  function add(m:Model,quantity=1){setState(s=>({...s,order:{...s.order,[m.n]:Math.min(9999,(s.order[m.n]||0)+quantity)}}));toast.success(m.name+" "+tr("añadido al lote"))}
- function openModel(m:Model){setDetailQty(1);setDetailId(m.n);setDetailOpen(true);if(m.n===18)setBlackWeight(state.pidgeotBlackCg?String(state.pidgeotBlackCg/100):"")}
+ const detailScroll=useRef<HTMLDivElement>(null)
+ function openModel(m:Model){detailScroll.current?.scrollTo(0,0);setDetailQty(1);setDetailId(m.n);setDetailOpen(true);if(m.n===18)setBlackWeight(state.pidgeotBlackCg?String(state.pidgeotBlackCg/100):"")}
  function changeQuantity(n:number,quantity:number){setState(s=>{const order={...s.order};if(quantity===0)delete order[n];else order[n]=Math.min(9999,quantity);return {...s,order}})}
 
  const undoOrder=useRef<State["order"]|null>(null)
@@ -486,13 +487,71 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
    {!calc.missing&&<p role="status">{tr("Tienes todos los colores.")}</p>}
    <Button onClick={()=>setReview(false)}>{tr("Volver al lote")}</Button>
  </DialogContent></Dialog>
- <Dialog open={detailOpen} onOpenChange={setDetailOpen}>{detail&&<DialogContent className="detail-dialog"><DialogHeader><DialogTitle>{detail.name} <span className="muted">{dexNo(detail.n)}</span></DialogTitle><DialogDescription>{tr("Ficha del modelo y consumo por unidad.")}</DialogDescription></DialogHeader><div className="detail-top"><ModelPreview model={detail}/><div className="detail-info"><ModelDownload model={detail}/><PokemonTypes number={detail.n}/><Tier model={detail}/><h2>{grams(detail.cg)}</h2><p className="muted small">{Object.keys(detail.f).length} {tr("colores por pieza")}</p><a href={detail.url} target="_blank" rel="noreferrer" className="shop-link">{tr("Ver diseño en N3D")} <ExternalLink size={14}/></a>{detail.maker&&<a href={detail.maker} target="_blank" rel="noreferrer" className="shop-link">{tr("Abrir MakerWorld")} <ExternalLink size={14}/></a>}<Label>{tr("Cantidad para añadir")}</Label><Qty value={detailQty} onChange={setDetailQty} label={detail.name}/><Button onClick={()=>{add(detail,detailQty);setDetailOpen(false);go("calculator")}}><Plus size={16}/> {tr("Añadir al lote")}</Button></div></div>
+ <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
+  {detail&&<DialogContent className="detail-dialog" style={primaryTypeStyle(detail.n)}>
+    <div className="product-scroll" ref={detailScroll}>
+      <div className="detail-top">
+        <div className="product-hero">
+          <ModelPreview model={detail}/>
+          <Tier model={detail}/>
+        </div>
+        <div className="product-info">
+          <div className="product-meta"><PokemonTypes number={detail.n}/><span>{dexNo(detail.n)}</span></div>
+          <DialogTitle>{detail.name}</DialogTitle>
+          <DialogDescription className="sr-only">{tr("Ficha del modelo y consumo por unidad.")}</DialogDescription>
+          <dl className="product-stats">
+            <div>
+              <dt>{detail.n===18&&!state.pidgeotBlackCg?tr("Peso parcial"):tr("Peso por pieza")}</dt>
+              <dd>{grams(detail.cg)}</dd>
+            </div>
+            <div>
+              <dt>{tr("Colores necesarios")}</dt>
+              <dd>{Object.keys(detail.f).length}
+                <span className="product-samples">
+                  {Object.entries(detail.f).sort((a,b)=>b[1]-a[1]).map(([id])=><FilamentSample key={id} color={colors[id]}/>)}
+                </span>
+              </dd>
+            </div>
+          </dl>
+          <div className="product-links">
+            <ModelDownload model={detail}/>
+            <a href={detail.url} target="_blank" rel="noreferrer">{tr("Ver diseño en N3D")} <ExternalLink size={14}/></a>
+            {detail.maker&&<a href={detail.maker} target="_blank" rel="noreferrer">{tr("Abrir MakerWorld")} <ExternalLink size={14}/></a>}
+          </div>
+        </div>
+      </div>
+      <div className="detail-family">
+        <div className="family-heading">
+          <h3>{tr("Familia evolutiva")}</h3>
+          <button aria-label={tr("Ver familia en catálogo")} onClick={()=>{setAvailability("all");setFamilyFilter(families.find(g=>g.includes(detail.n))||[detail.n]);setCategory("all");setQuery("");setDetailOpen(false);go("catalog")}}>
+            {tr("Ver familia")} <ArrowRight size={15}/>
+          </button>
+        </div>
+        <div className="family-options">
+          {(families.find(g=>g.includes(detail.n))||[detail.n]).map(n=>
+            <button key={n} aria-pressed={n===detail.n} onClick={()=>{if(n!==detail.n)openModel(modelById[n])}}>
+              <span aria-hidden="true"><Photo model={modelById[n]}/></span>{modelById[n].name}
+            </button>)}
+        </div>
+      </div>
   <AppliedColors models={[detail]}/>
   <SaleDetail model={detail} state={state} setState={setState} exchange={exchange}/>
   {detail.n===18&&<><div className="warning"><AlertTriangle size={17}/> {tr("N3D omite el peso del negro.")} {state.pidgeotBlackCg?tr("Se usa tu peso personalizado."):tr("Total parcial.")}</div><div className="field"><Label htmlFor="blackWeight">{tr("Negro por pieza (g) según tu laminador")}</Label><div className="flex gap-2"><Input id="blackWeight" type="number" step=".01" min=".01" placeholder={tr("Peso por confirmar")} value={blackWeight} onChange={e=>setBlackWeight(e.target.value)}/><Button variant="outline" disabled={!Number.isFinite(Number(blackWeight))||Number(blackWeight)<.01||Number(blackWeight)>100000} onClick={()=>{const cg=Math.round(Number(blackWeight)*100);setState(s=>({...s,pidgeotBlackCg:cg}));toast.success(tr("Peso personalizado guardado"))}}>{tr("Guardar")}</Button></div></div></>}{detail.n===58&&<div className="warning"><AlertTriangle size={17}/> {tr("N3D indica acceso gratuito y también muestra un aviso de pago. Consulta MakerWorld.")}</div>}
-  <div className="detail-family"><Label>{tr("Familia evolutiva")}</Label><div className="flex gap-2 flex-wrap">{(families.find(g=>g.includes(detail.n))||[detail.n]).map(n=><Button key={n} size="sm" variant={n===detail.n?"secondary":"outline"} onClick={()=>openModel(modelById[n])}>{modelById[n].name}</Button>)}</div><Button variant="ghost" size="sm" onClick={()=>{setAvailability("all");setFamilyFilter(families.find(g=>g.includes(detail.n))||[detail.n]);setCategory("all");setQuery("");setDetailOpen(false);go("catalog")}}>{tr("Ver familia en catálogo")} <ArrowRight size={14}/></Button></div>
 <div className="small">{missing(detail).length?tr("Te falta ·")+" "+missing(detail).map(id=>(language==="en"?colors[id].name:colors[id].es)).join(", "):tr("✓ Tienes todos los colores")}</div>  <div className="detail-materials"><Label>{tr("Materiales por unidad")}</Label>{Object.entries(detail.f).sort((a,b)=>b[1]-a[1]).map(([id,cg])=><div key={id} className="detail-color"><div className="color-cell"><FilamentSample color={colors[id]}/><div><strong>{colors[id].name}</strong><small>{colors[id].series} · {colors[id].code}</small></div></div><strong>{grams(cg)}</strong><div>{control(id)}<ShopLinks color={colors[id]}/></div></div>)}</div>
- </DialogContent>}</Dialog>
+    </div>
+    <footer className="product-actions">
+      <div className="product-total">
+        {detail.n===18&&!state.pidgeotBlackCg?tr("Peso parcial"):tr("Peso total")}
+        <strong>{grams(detail.cg*detailQty)}</strong>
+      </div>
+      <Qty value={detailQty} onChange={setDetailQty} label={detail.name}/>
+      <Button onClick={()=>{add(detail,detailQty);setDetailOpen(false);go("calculator")}}>
+        {tr("Añadir al lote")}
+        {detailQty>1&&<small>{grams(detail.cg*detailQty)}{detail.n===18&&!state.pidgeotBlackCg?" · "+tr("Peso parcial"):""}</small>}
+      </Button>
+    </footer>
+  </DialogContent>}
+ </Dialog>
 <Dialog open={quick} onOpenChange={setQuick}><DialogContent className="quick-dialog"><DialogHeader><DialogTitle>{tr("Añadir varios modelos")}</DialogTitle><DialogDescription>{tr("Selecciona las Pokébolas y ajusta las piezas. Puedes seguir buscando sin perder tu selección.")}</DialogDescription></DialogHeader><Input value={quickQuery} onChange={e=>setQuickQuery(e.target.value)} placeholder={tr("Nombre o número")} aria-label={tr("Buscar para añadir")}/><div className="quick-list">{models.filter(m=>normalize(m.name).includes(normalize(quickQuery))||m.n===Number(normalize(quickQuery))).sort((a,b)=>Number(!!draft[b.n])-Number(!!draft[a.n])).map(m=><div key={m.n} className={"quick-row "+(draft[m.n]?"chosen":"")}><button className="flex flex-1 gap-3 items-center text-left" aria-pressed={!!draft[m.n]} onClick={()=>setDraft(d=>({...d,[m.n]:d[m.n]?0:1}))}><Photo model={m}/><span className="flex-1">{m.name}<PokemonTypes number={m.n}/><small>{dexNo(m.n)} · {grams(m.cg)}</small></span>{draft[m.n]?<Check size={16}/>:<Plus size={16}/>}</button>{!!draft[m.n]&&<Qty label={m.name} value={draft[m.n]} onChange={q=>setDraft(d=>({...d,[m.n]:q}))}/>}</div>)}</div><div className="quick-footer"><strong>{Object.values(draft).reduce((a,b)=>a+b,0)} {tr("piezas ·")} {grams(models.reduce((a,m)=>a+m.cg*(draft[m.n]||0),0))} base</strong><Button disabled={!Object.values(draft).some(Boolean)} onClick={()=>{const order={...state.order};for(const [id,q] of Object.entries(draft))if(q){order[id]=(order[id]||0)+q;if(order[id]>9999)return toast.error(tr("Máximo 9999 piezas por modelo"))}setState({...state,order});setQuick(false);go("calculator")}}>{tr("Añadir al lote")}</Button></div></DialogContent></Dialog>
 
  <Dialog open={!!confirm} onOpenChange={o=>{if(!o)setConfirm(null)}}><DialogContent><DialogHeader><DialogTitle>{confirm==="clear"?tr("Vaciar lote"):tr("Registrar producción")}</DialogTitle><DialogDescription>{confirm==="clear"?tr("Se quitarán todos los modelos de la calculadora. Tu inventario permanece intacto."):language==="en"?`Record ${grams(calc.required)} of estimated material usage, including a ${state.reserve}% reserve? Your batch of ${calc.pieces} units will be saved and your colors will stay marked.`:`Se registrarán ${grams(calc.required)} de consumo estimado, incluida la reserva del ${state.reserve} %. El lote de ${calc.pieces} piezas se guardará sin cambiar tus colores.`}</DialogDescription></DialogHeader>{confirm==="production"&&<AppliedColors models={selected}/>}<DialogFooter><Button variant="outline" onClick={()=>setConfirm(null)}>{tr("Cancelar")}</Button><Button variant={confirm==="clear"?"destructive":"default"} onClick={()=>{if(confirm==="clear"){setState(s=>({...s,order:{}}));toast.success(tr("Lote vaciado"))}else{try{const next=registerProduction(state,models);setState(next);toast.success(tr("Producción registrada"))}catch(e){toast.error(e instanceof Error?e.message:tr("No se pudo registrar"))}}setConfirm(null)}}>{confirm==="clear"?tr("Vaciar lote"):tr("Confirmar consumo")}</Button></DialogFooter></DialogContent></Dialog>
