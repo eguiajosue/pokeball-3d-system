@@ -1,0 +1,20 @@
+.model-file-trigger {
+  position:absolute;bottom:16px;left:16px;display:flex;align-items:center;gap:8px;
+  padding-inline:16px;min-height:44px;font-size:14px;font-weight:650;
+  background:#111827c9;color:white;backdrop-filter:blur(16px);border-radius:24px;border:1px solid #ffffff44
+}
+@media(max-width:619px){.model-file-trigger {bottom:40px}}
+body [data-slot=dialog-content].model-file:not(.full-photo) {grid-template-columns:minmax(0,1fr);align-content:start;gap:12px}
+@media(min-width:821px){body [data-slot=dialog-content].model-file:not(.full-photo){width:min(800px,94vw);max-width:none}}
+.project-stage {
+  display:grid;place-items:center;position:relative;overflow:hidden;height:clamp(216px,48dvh,560px);
+  background:radial-gradient(ellipse at 50% 25%,#435571,#141b2c);border-radius:16px
+}
+.project-stage span {display:grid;justify-items:center;gap:16px;color:white;position:relative;text-align:center;padding:24px}
+.project-stage button {position:absolute;bottom:12px;right:12px}
+.project-canvas {position:absolute;inset:0}
+.project-tools {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.project-tools button,.project-stage button {min-height:44px}
+.model-file p {color:var(--muted-foreground);font-size:14px}
+.model-file [role=alert] {color:var(--foreground);border-left:3px solid #ef9841;padding-left:12px}
+.project-name {overflow-wrap:anywhere}

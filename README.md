@@ -12,6 +12,12 @@ La región de origen limita los lugares de aparición. Al cambiar cualquiera de 
 
 El color de la especie procede de [PokéAPI](https://pokeapi.co/api/v2/pokemon-color/) y las formas heredan el color de su especie base. Las fichas sin color confirmado no entran al filtrar por color. Las miniaturas de región son ejemplos de Pokémon de cada región de [PokeAPI/sprites](https://github.com/PokeAPI/sprites). Ambos recursos se sirven localmente. Los filtros de filamento y acabado usan las recetas de N3D.
 
+## Archivos 3MF por diseño
+
+En la ficha de un modelo con receta, abre **Modelo 3D** sobre la foto y elige **Subir 3MF**. Puedes girar, hacer zoom, centrar la cámara y descargar el original. Cada variante conserva una copia independiente en IndexedDB. Los archivos se quedan en el navegador actual, fuera del respaldo JSON. Descárgalos antes de borrar los datos del sitio o cambiar de equipo.
+
+La vista de Three.js requiere WebGL 2. Lee las mallas, los componentes internos y sus posiciones. Muestra los colores básicos por objeto cuando están disponibles. Las texturas, la pintura de filamentos del laminador y los proyectos que solo contienen G-code quedan fuera de la vista. El límite de entrada es de 256 MiB y se aplican límites de geometría para proteger la memoria del dispositivo.
+
 ## Desarrollo
 ```bash
 npm ci

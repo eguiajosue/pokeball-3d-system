@@ -1,3 +1,4 @@
+import {Sprite} from "./ModelPhoto"
 import {ModelPicker} from "./ModelPicker"
 import {balances} from "@/lib/stock"
 import { useState } from "react"
@@ -62,7 +63,7 @@ export function ColorRequest({state,models}:Props){
           const next={...order}
           delete next[m.n]
           update(next)
-        }}>{m.name} × {order[m.n]} <Trash2/></Button>)}
+        }}><Sprite n={m.n}/>{m.name} × {order[m.n]} <Trash2/></Button>)}
       </div>
       <h3>{t("Colores para solicitar","Colors to request")}</h3>
       <p>{t("Preseleccionamos los colores que faltan. También puedes marcar un color disponible si se te acaba de terminar.","Missing colors are preselected. You can also select a color marked available if you just ran out.")}</p>

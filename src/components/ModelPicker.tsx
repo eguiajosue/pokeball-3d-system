@@ -4,7 +4,7 @@ import {Check, Minus, Plus, Search} from "lucide-react"
 import {dexNo, grams, normalize, type Model, type Order} from "@/lib/domain"
 import {baseNumber,generationOf} from "@/lib/taxonomy"
 import {language, tr} from "@/lib/i18n"
-import {Photo} from "./ModelPhoto"
+import {Sprite} from "./ModelPhoto"
 
 type Props={
   models:Model[]
@@ -63,7 +63,7 @@ export function ModelPicker({models,order,onChange,existing}:Props){
         return <div key={m.n} className="picker-item" data-selected={qty>0}>
           <button type="button" className="picker-photo" disabled={qty>=max}
             aria-label={tr("Sumar")+" "+m.name+" · "+dexNo(m.n)} onClick={()=>change(m.n,qty+1)}>
-            <Photo model={m}/>
+            <Sprite n={m.n}/>
             <span>{dexNo(m.n)}</span>
             {qty>0&&<Check size={22} aria-hidden="true"/>}
             <strong>{m.name}</strong>

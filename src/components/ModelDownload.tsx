@@ -11,7 +11,7 @@ const downloads: Record<number, { url: string; filename: string }> = directFiles
 const storeName = "originals"
 const updateEvent = "studio-free-file-saved"
 
-function accessFile<T>(
+export function accessFile<T>(
   mode: IDBTransactionMode,
   operation: (store: IDBObjectStore) => IDBRequest<T>
 ): Promise<T> {

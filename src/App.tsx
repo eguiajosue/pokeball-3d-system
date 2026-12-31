@@ -1,6 +1,6 @@
 import {parallax} from "./lib/parallax"
 import {InfiniteResults} from "./components/InfiniteResults"
-import {Photo} from "./components/ModelPhoto"
+import {Photo,Sprite} from "./components/ModelPhoto"
 import {ModelPicker} from "./components/ModelPicker"
 import {CatalogFilters,kindLabel,regionLabel} from "./components/CatalogFilters"
 import {filterRows,filterCatalog,reconcile,type Filters} from "./lib/catalogFilters"
@@ -24,6 +24,7 @@ import { defaults } from "@/lib/workshop"
 import studioImage from "./data/studio.webp"
 import { lazy, Suspense, useDeferredValue } from "react"
 import { LoadingImage, PageSkeleton } from "@/components/Loading"
+import { ModelFile } from "./components/ModelFile"
 import { ModelDownload } from "@/components/ModelDownload"
 import { PokemonTypes, primaryTypeStyle } from "@/components/PokemonTypes"
 import {motion, MotionConfig} from "motion/react"
@@ -74,7 +75,7 @@ function FilamentModels({id, recipes, openModel}: {
       {matches.map(m => {
         const cg = m.f[id]
         return <button key={m.n} onClick={()=>openModel(m)}>
-          <Photo model={m}/>
+          <Sprite n={m.n}/>
           <span><small>{dexNo(m.n)}</small><strong>{m.name}</strong>
           </span>
           <span>{cg == null ? tr("Sin peso") : grams(cg)}</span>
@@ -397,7 +398,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
     <div className="main">
     <Button className="mb-4" variant="outline" onClick={()=>startDelivery()}><FileText/>{tr("Remisiones")}</Button>
     <div className="dashboard-grid">
-     <Card><CardHeader className="card-heading-row"><div><CardTitle className="card-title">{tr("Lote en preparación")}</CardTitle><CardDescription>{calc.pieces?calc.pieces+" "+tr("piezas ·")+" "+grams(calc.required)+" "+tr("con reserva"):tr("Todavía no tienes diseños en el lote.")}</CardDescription></div><Button variant="ghost" size="sm" onClick={()=>go("calculator")}>{tr("Ver lote")} <ArrowRight size={15}/></Button></CardHeader><CardContent>{selected.length?selected.slice(0,4).map(m=><div className="mini-row" key={m.n}><Photo model={m}/><div><strong>{m.name}</strong><PokemonTypes number={m.n}/><small>{dexNo(m.n)} · {grams(m.cg)} {tr("por pieza")}</small></div><Badge variant="secondary">× {state.order[m.n]}</Badge></div>):<Empty icon={<Package size={26}/>} title={tr("Sin modelos seleccionados")} description={tr("Agrega uno o varios diseños para empezar a calcular.")} action={<Button variant="outline" onClick={()=>{setQuick(true);setDraft({})}}><Plus size={16}/> {tr("Añadir modelo")}</Button>}/>}</CardContent></Card>
+     <Card><CardHeader className="card-heading-row"><div><CardTitle className="card-title">{tr("Lote en preparación")}</CardTitle><CardDescription>{calc.pieces?calc.pieces+" "+tr("piezas ·")+" "+grams(calc.required)+" "+tr("con reserva"):tr("Todavía no tienes diseños en el lote.")}</CardDescription></div><Button variant="ghost" size="sm" onClick={()=>go("calculator")}>{tr("Ver lote")} <ArrowRight size={15}/></Button></CardHeader><CardContent>{selected.length?selected.slice(0,4).map(m=><div className="mini-row" key={m.n}><Sprite n={m.n}/><div><strong>{m.name}</strong><PokemonTypes number={m.n}/><small>{dexNo(m.n)} · {grams(m.cg)} {tr("por pieza")}</small></div><Badge variant="secondary">× {state.order[m.n]}</Badge></div>):<Empty icon={<Package size={26}/>} title={tr("Sin modelos seleccionados")} description={tr("Agrega uno o varios diseños para empezar a calcular.")} action={<Button variant="outline" onClick={()=>{setQuick(true);setDraft({})}}><Plus size={16}/> {tr("Añadir modelo")}</Button>}/>}</CardContent></Card>
      <Card className="overview"><CardHeader><CardTitle className="card-title">{tr("Estado del inventario")}</CardTitle><CardDescription>{tr("Disponibilidad de los 49 colores")}</CardDescription></CardHeader><CardContent><div className="availability"><span>{stocked}<small> / 49</small></span><Badge variant="outline" className="muted">{format(stocked/49*100,0)} %</Badge></div><Progress value={stocked/49*100}/>{ready.length>0&&<Button onClick={showReady}>{tr("Tengo todos los colores ·")} {ready.length} <ArrowRight/></Button>}<Button variant={ready.length?"outline":"default"} onClick={()=>go("inventory")}>{tr("Marcar mis colores")}</Button><small className="muted">{tr("La coincidencia se calcula por color. Comprueba los gramos antes de imprimir.")}</small></CardContent></Card>
     </div>
     <div className="dashboard-grid">
@@ -468,7 +469,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
     <div className="calc-layout">
      <div className="calc-main">
       <Card><CardHeader className="card-heading-row"><div><CardTitle className="card-title">{tr("Lote mixto")}</CardTitle><CardDescription>{selected.length} {selected.length===1?tr("modelo"):tr("modelos")} · {format(calc.pieces,0)} {calc.pieces===1?tr("pieza"):tr("piezas")}</CardDescription></div><Button size="sm" onClick={()=>{setQuick(true);setDraft({})}}><Plus size={16}/> {tr("Agregar modelos")}</Button></CardHeader><CardContent>
-        <div className="order-list">{selected.map(m=><div className="order-item" key={m.n}><button className="order-img" onClick={()=>openModel(m)} aria-label={tr("Ver")+" "+m.name}><Photo model={m}/></button><div className="order-info"><strong>{m.name}</strong><PokemonTypes number={m.n}/><small>{dexNo(m.n)} · {grams(m.cg)} {tr("/ u")}</small></div><Qty label={m.name} value={state.order[m.n]} onChange={n=>changeQuantity(m.n,n)}/><strong className="order-weight">{grams(m.cg*state.order[m.n])}</strong><Button variant="ghost" size="icon" aria-label={tr("Quitar")+" "+m.name} onClick={()=>changeQuantity(m.n,0)}><Trash2 size={16}/></Button></div>)}</div>
+        <div className="order-list">{selected.map(m=><div className="order-item" key={m.n}><button className="order-img" onClick={()=>openModel(m)} aria-label={tr("Ver")+" "+m.name}><Sprite n={m.n}/></button><div className="order-info"><strong>{m.name}</strong><PokemonTypes number={m.n}/><small>{dexNo(m.n)} · {grams(m.cg)} {tr("/ u")}</small></div><Qty label={m.name} value={state.order[m.n]} onChange={n=>changeQuantity(m.n,n)}/><strong className="order-weight">{grams(m.cg*state.order[m.n])}</strong><Button variant="ghost" size="icon" aria-label={tr("Quitar")+" "+m.name} onClick={()=>changeQuantity(m.n,0)}><Trash2 size={16}/></Button></div>)}</div>
         {selected.length>0&&<div className="flex justify-between gap-2 mt-4"><Button size="sm" variant="ghost" onClick={()=>setConfirm("clear")}><Trash2 size={15}/> {tr("Vaciar lote")}</Button><Button variant="ghost" size="sm" onClick={()=>go("catalog")}>{tr("Ver catálogo")} <ArrowRight size={15}/></Button></div>}
       </CardContent></Card>
 <Card><CardHeader><CardTitle>{tr("Consumo por modelo")}</CardTitle><CardDescription>{tr("Despliega cada modelo para consultar los gramos por color antes de la reserva.")}</CardDescription></CardHeader><CardContent>{selected.map(m=><details key={m.n} className="breakdown"><summary>{m.name} · {state.order[m.n]} × {grams(m.cg)} = {grams(m.cg*state.order[m.n])}</summary>{Object.entries(m.f).map(([id,v])=><div key={id}><FilamentSample color={colors[id]}/> {colors[id].name}<strong>{grams(v*state.order[m.n])}</strong></div>)}</details>)}{!selected.length&&tr("Sin modelos seleccionados")}</CardContent></Card>
@@ -543,6 +544,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
       <div className="detail-top">
         <div className="product-hero">
           <ModelPreview model={detail}/>
+          <ModelFile key={detail.n} model={detail}/>
           <Tier model={detail}/>
         </div>
         <div className="product-info">
@@ -603,7 +605,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
             <button key={n} aria-pressed={n===detail.n} disabled={!hasRecipe(modelById[n])}
               aria-label={hasRecipe(modelById[n])?undefined:modelById[n].name+" · "+lockedLabel}
               onClick={()=>{if(n!==detail.n)openModel(modelById[n])}}>
-              <span aria-hidden="true"><Photo model={modelById[n]}/></span>{modelById[n].name}
+              <span aria-hidden="true">{hasRecipe(modelById[n])?<Sprite n={n}/>:<Photo model={modelById[n]}/>}</span>{modelById[n].name}
               {!hasRecipe(modelById[n])&&<LockKeyhole size={15} aria-hidden="true"/>}
             </button>)}
         </div>
