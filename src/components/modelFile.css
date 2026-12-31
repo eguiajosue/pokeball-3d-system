@@ -18,3 +18,19 @@ body [data-slot=dialog-content].model-file:not(.full-photo) {grid-template-colum
 .model-file p {color:var(--muted-foreground);font-size:14px}
 .model-file [role=alert] {color:var(--foreground);border-left:3px solid #ef9841;padding-left:12px}
 .project-name {overflow-wrap:anywhere}
+.project-palette {display:flex;flex-wrap:wrap;gap:8px}
+.project-palette button {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+  padding-inline:10px;border:1px solid var(--border);border-radius:16px;
+  background:var(--card);font-size:14px;font-weight:650
+}
+.project-palette i {width:20px;height:20px;border-radius:50%;border:1px solid #8888}
+.project-palette button[aria-pressed=true] {
+  background:color-mix(in srgb,var(--blue) 14%,var(--card));
+  border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)
+}
+@media(max-width:480px){
+  .project-palette {gap:4px}
+  .project-palette button {padding-inline:5px;gap:4px;flex:1;font-size:13px}
+  .project-palette i {width:16px;height:16px}
+}

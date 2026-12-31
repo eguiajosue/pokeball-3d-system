@@ -29,3 +29,27 @@ test("3MF rejects missing geometry, broken faces, malformed XML and cycles",()=>
   }
   assert.throws(()=>parseProject(strToU8("invalid")))
 })
+
+test("Bambu assigns slots per instance and inherits the parent when a part has no override",()=>{
+  const object=(id:number)=>`<object id="${id}"><components><component p:path="/3D/Objects/a.model" objectid="1"/></components></object>`
+  const result=parseProject(zipSync({
+    "3D/3dmodel.model":model(object(2)+object(3),'<item objectid="2"/><item objectid="3"/>'),
+    "3D/Objects/a.model":model(mesh,""),
+    "Metadata/model_settings.config":strToU8(`<config>
+      <object id="2"><metadata key="extruder" value="1"/><part id="1"/></object>
+      <object id="3"><metadata key="extruder" value="1"/><part id="1"><metadata key="extruder" value="3"/></part></object>
+    </config>`),
+    "Metadata/project_settings.config":strToU8(JSON.stringify({filament_colour:["#FFFFFF","#000000","#3F8E43FF"]}))
+  }))
+  assert.deepEqual([...result.filaments],[[1,"#FFFFFF"],[3,"#3F8E43"]])
+  assert.deepEqual(result.items.map(item=>result.parts.get(item.key)!.children[0].slot??item.slot),[1,3])
+})
+
+test("Optional corrupt slicer data does not override standard geometry",()=>{
+  const result=parseProject(zipSync({
+    "3D/3dmodel.model":model(mesh),
+    "Metadata/project_settings.config":strToU8("broken")
+  }))
+  assert.equal(result.filaments.size,0)
+  assert.equal(result.parts.size,1)
+})

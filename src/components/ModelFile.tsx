@@ -20,6 +20,7 @@ export function ModelFile({model}:{model:Model}){
   const [file,setFile]=useState<File>()
   const [error,setError]=useState("")
   const [busy,setBusy]=useState(true)
+  const [slot,setSlot]=useState<number>()
   const [project,setProject]=useState<Project>()
   const input=useRef<HTMLInputElement>(null)
   const worker=useRef<Worker|null>(null)
@@ -89,6 +90,7 @@ export function ModelFile({model}:{model:Model}){
   useEffect(()=>{
     if(!open||!project)return
     let active=true
+    setSlot(undefined)
     setPreview("loading")
     import("@/lib/view3d").then(({showProject})=>{
       if(active&&host.current){
@@ -98,6 +100,11 @@ export function ModelFile({model}:{model:Model}){
     }).catch(()=>{if(active)setPreview("unavailable")})
     return ()=>{active=false;view.current?.dispose();view.current=null}
   },[open,project])
+
+  function select(next?:number){
+    view.current?.select(next)
+    setSlot(next)
+  }
 
   async function remove(){
     if(!confirm(t("¿Eliminar la copia local de este 3MF?","Delete this local 3MF copy?")))return
@@ -130,6 +137,15 @@ export function ModelFile({model}:{model:Model}){
           <Button variant="secondary" onClick={()=>view.current?.reset()}><Scan/>{t("Centrar","Fit view")}</Button>
           :<span><Box size={48}/>{t("Selecciona un proyecto 3MF con geometría 3D.","Choose a 3MF project containing 3D geometry.")}<small>256 MiB {t("máx.","max.")}</small></span>}
       </div>
+      {project&&preview==="ready"&&project.filaments.size>0&&
+        <div className="project-palette" role="group" aria-label={t("Ver por filamento","View by filament")}>
+          <button aria-pressed={slot===undefined} onClick={()=>select()}>{t("Todos","All")}</button>
+          {[...project.filaments].map(([id,color])=>
+            <button key={id} title={color} aria-label={t("Filamento ","Filament ")+id+" · "+color}
+              aria-pressed={slot===id} onClick={()=>select(slot===id?undefined:id)}>
+              <i style={{backgroundColor:color}}/>F{id}
+            </button>)}
+        </div>}
       {file&&<strong className="project-name">{file.name}</strong>}
       {project&&preview==="ready"&&<p>{t("Arrastra para girar. Usa la rueda o dos dedos para acercar. Los colores pueden variar.","Drag to rotate. Scroll or pinch to zoom. Colors may vary.")}</p>}
       {error&&<p role="alert">{error}</p>}

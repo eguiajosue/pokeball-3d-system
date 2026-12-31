@@ -2,11 +2,14 @@ import * as THREE from "three"
 import {OrbitControls} from "three/addons/controls/OrbitControls.js"
 import type {Project} from "./model3mf"
 
-export function showProject(host:HTMLDivElement,{parts,items}:Project){
+export function showProject(host:HTMLDivElement,{parts,items,filaments}:Project){
   const scene=new THREE.Scene()
   const root=new THREE.Group()
-  const meshes=new Map<string,THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>>()
-  function add(parent:THREE.Group,ref:Project["items"][number]){
+  const geometries=new Map<string,THREE.BufferGeometry>()
+  const materials=new Map<string,THREE.MeshStandardMaterial>()
+  const instances:{mesh:THREE.Mesh;slot?:number}[]=[]
+  function add(parent:THREE.Group,ref:Project["items"][number],parentSlot?:number){
+    const slot=ref.slot??parentSlot
     const part=parts.get(ref.key)!
     const group=new THREE.Group()
     if(ref.transform){
@@ -15,26 +18,47 @@ export function showProject(host:HTMLDivElement,{parts,items}:Project){
       group.matrixAutoUpdate=false
     }
     if(part.positions&&part.indices){
-      let mesh=meshes.get(ref.key)
-      if(!mesh){
-        const geometry=new THREE.BufferGeometry()
+      let geometry=geometries.get(ref.key)
+      if(!geometry){
+        geometry=new THREE.BufferGeometry()
         geometry.setAttribute("position",new THREE.BufferAttribute(part.positions,3))
         geometry.setIndex(new THREE.BufferAttribute(part.indices,1))
-        const material=new THREE.MeshStandardMaterial({color:part.color??0xbad6f9,flatShading:true,side:THREE.DoubleSide})
-        mesh=new THREE.Mesh(geometry,material)
-        meshes.set(ref.key,mesh)
+        geometries.set(ref.key,geometry)
       }
-      group.add(mesh.clone())
+      const color=(slot&&filaments.get(slot))||part.color||"#bad6f9"
+      let material=materials.get(color)
+      if(!material){
+        material=new THREE.MeshStandardMaterial({color,flatShading:true,side:THREE.DoubleSide,roughness:.65})
+        materials.set(color,material)
+      }
+      const mesh=new THREE.Mesh(geometry,material)
+      instances.push({mesh,slot})
+      group.add(mesh)
     }
-    for(const child of part.children)add(group,child)
+    for(const child of part.children)add(group,child,slot)
     parent.add(group)
   }
   for(const item of items)add(root,item)
   root.rotation.x=-Math.PI/2
-  const sphere=new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere())
-  if(!Number.isFinite(sphere.radius)||sphere.radius<=0)throw Error("Empty bounds")
-  root.scale.setScalar(1/sphere.radius)
-  root.position.copy(sphere.center).multiplyScalar(-1/sphere.radius)
+  for(const geometry of geometries.values())geometry.computeBoundingBox()
+  function isolate(selected?:number):void{
+    const bounds=new THREE.Box3()
+    root.scale.setScalar(1)
+    root.position.set(0,0,0)
+    root.updateMatrixWorld(true)
+    for(const {mesh,slot} of instances){
+      mesh.visible=selected===undefined||selected===slot
+      if(mesh.visible)bounds.expandByObject(mesh)
+    }
+    const sphere=bounds.getBoundingSphere(new THREE.Sphere())
+    if(!Number.isFinite(sphere.radius)||sphere.radius<=0){
+      if(selected!==undefined)return isolate()
+      throw Error("Empty bounds")
+    }
+    root.scale.setScalar(1/sphere.radius)
+    root.position.copy(sphere.center).multiplyScalar(-1/sphere.radius)
+  }
+  isolate()
   scene.add(root,new THREE.HemisphereLight(0xffffff,0x8899bb,1.8))
   const key=new THREE.DirectionalLight(0xffffff,2.4)
   key.position.set(4,6,3)
@@ -51,7 +75,7 @@ export function showProject(host:HTMLDivElement,{parts,items}:Project){
     const angle=THREE.MathUtils.degToRad(camera.fov/2)
     const distance=1.06/Math.sin(Math.atan(Math.tan(angle)*Math.min(camera.aspect,1)))
     controls.target.set(0,0,0)
-    camera.position.set(1,.7,1.6).setLength(distance)
+    camera.position.set(.25,1.8,1).setLength(distance)
     controls.update()
     draw()
   }
@@ -67,10 +91,11 @@ export function showProject(host:HTMLDivElement,{parts,items}:Project){
   observer.observe(host)
   controls.addEventListener("change",draw)
   resize()
-  return {reset,dispose(){
+  return {reset,select(slot?:number){isolate(slot);reset()},dispose(){
     observer.disconnect()
     controls.dispose()
-    for(const mesh of meshes.values()){mesh.geometry.dispose();mesh.material.dispose()}
+    for(const geometry of geometries.values())geometry.dispose()
+    for(const material of materials.values())material.dispose()
     renderer.dispose()
     renderer.forceContextLoss()
     renderer.domElement.remove()
