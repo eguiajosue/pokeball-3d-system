@@ -6,6 +6,7 @@ export function showProject(host:HTMLDivElement,{parts,items,filaments}:Project)
   const scene=new THREE.Scene()
   const root=new THREE.Group()
   const geometries=new Map<string,THREE.BufferGeometry>()
+  const positions=new Map<string,THREE.BufferAttribute>()
   const materials=new Map<string,THREE.MeshStandardMaterial>()
   const instances:{mesh:THREE.Mesh;slot?:number}[]=[]
   function add(parent:THREE.Group,ref:Project["items"][number],parentSlot?:number){
@@ -18,29 +19,43 @@ export function showProject(host:HTMLDivElement,{parts,items,filaments}:Project)
       group.matrixAutoUpdate=false
     }
     if(part.positions&&part.indices){
-      let geometry=geometries.get(ref.key)
-      if(!geometry){
-        geometry=new THREE.BufferGeometry()
-        geometry.setAttribute("position",new THREE.BufferAttribute(part.positions,3))
-        geometry.setIndex(new THREE.BufferAttribute(part.indices,1))
-        geometries.set(ref.key,geometry)
+      let attribute=positions.get(ref.key)
+      if(!attribute){
+        attribute=new THREE.BufferAttribute(part.positions,3)
+        positions.set(ref.key,attribute)
       }
-      const color=(slot&&filaments.get(slot))||part.color||"#bad6f9"
-      let material=materials.get(color)
-      if(!material){
-        material=new THREE.MeshStandardMaterial({color,flatShading:true,side:THREE.DoubleSide,roughness:.65})
-        materials.set(color,material)
+      for(const surface of part.surfaces){
+        const key=ref.key+":"+surface.start
+        let geometry=geometries.get(key)
+        if(!geometry){
+          geometry=new THREE.BufferGeometry()
+          geometry.setAttribute("position",attribute)
+          const indices=part.indices.subarray(surface.start,surface.start+surface.count)
+          geometry.setIndex(new THREE.BufferAttribute(indices,1))
+          // Only include vertices actually used by this color when fitting the camera.
+          const bounds=new THREE.Box3(),point=new THREE.Vector3()
+          for(const index of indices)bounds.expandByPoint(point.fromBufferAttribute(attribute,index))
+          geometry.boundingBox=bounds
+          geometry.boundingSphere=bounds.getBoundingSphere(new THREE.Sphere())
+          geometries.set(key,geometry)
+        }
+        const assigned=surface.slot??slot??(!surface.color?part.defaultSlot:undefined)
+        const color=(assigned&&filaments.get(assigned))||surface.color||part.color||"#bad6f9"
+        let material=materials.get(color)
+        if(!material){
+          material=new THREE.MeshStandardMaterial({color,flatShading:true,side:THREE.DoubleSide,roughness:.65})
+          materials.set(color,material)
+        }
+        const mesh=new THREE.Mesh(geometry,material)
+        instances.push({mesh,slot:assigned})
+        group.add(mesh)
       }
-      const mesh=new THREE.Mesh(geometry,material)
-      instances.push({mesh,slot})
-      group.add(mesh)
     }
     for(const child of part.children)add(group,child,slot)
     parent.add(group)
   }
   for(const item of items)add(root,item)
   root.rotation.x=-Math.PI/2
-  for(const geometry of geometries.values())geometry.computeBoundingBox()
   function isolate(selected?:number):void{
     const bounds=new THREE.Box3()
     root.scale.setScalar(1)

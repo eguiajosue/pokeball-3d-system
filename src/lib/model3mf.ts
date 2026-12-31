@@ -1,9 +1,11 @@
+import {paintTriangle} from "./paint3mf.ts"
 import {Unzip,UnzipInflate} from "fflate"
 import {SaxesParser} from "saxes"
 
 export const maxProjectBytes=256*1024*1024
 type Ref={key:string;slot?:number;transform?:number[]}
-type Part={children:Ref[];positions?:Float32Array;indices?:Uint32Array;color?:string}
+type Surface={slot?:number;color?:string;start:number;count:number}
+type Part={defaultSlot?:number;surfaces:Surface[];children:Ref[];positions?:Float32Array;indices?:Uint32Array;color?:string}
 export type Project={parts:Map<string,Part>;items:Ref[];filaments:Map<number,string>}
 
 function check(ok:unknown):asserts ok {
@@ -84,7 +86,20 @@ export function parseProject(bytes:Uint8Array):Project{
     const parser=new SaxesParser()
     const decoder=new TextDecoder()
     let part:Part|undefined
-    let points:number[]=[],faces:number[]=[]
+    let points:number[]=[]
+    let sourceVertices=0,objectPid=""
+    const faces=new Map<number|string,number[]>()
+    function vertex(){limit(++vertices<=2500000)}
+    function emit(material:number|string,a:number,b:number,c:number){
+      limit(++triangles<=3000000)
+      let group=faces.get(material)
+      if(!group){
+        limit(faces.size<512)
+        group=[]
+        faces.set(material,group)
+      }
+      group.push(a,b,c)
+    }
     let pid="",index=0
     parser.on("doctype",()=>{throw Error("Unexpected DTD")})
     parser.on("opentag",tag=>{
@@ -103,23 +118,28 @@ export function parseProject(bytes:Uint8Array):Project{
           const key=path+"#"+a.id
           check(a.id&&!part&&!parts.has(key))
           limit(parts.size<10000)
-          part={children:[],color:palette.get(path+"#"+a.pid+":"+(a.pindex??0))}
+          objectPid=a.pid
+          part={surfaces:[],children:[],color:palette.get(path+"#"+a.pid+":"+(a.pindex??0))}
           parts.set(key,part)
           break
         }
         case "vertex":{
-          limit(++vertices<=2500000)
+          vertex()
+          sourceVertices++
           const x=Number(a.x),y=Number(a.y),z=Number(a.z)
           check(part&&Math.max(Math.abs(x),Math.abs(y),Math.abs(z))<1e9)
           points.push(x,y,z)
           break
         }
         case "triangle":{
-          limit(++triangles<=3000000)
           check(part)
-          for(const v of [Number(a.v1),Number(a.v2),Number(a.v3)]){
-            check(Number.isInteger(v)&&v>=0&&v<points.length/3)
-            faces.push(v)
+          const x=Number(a.v1),y=Number(a.v2),z=Number(a.v3)
+          for(const v of [x,y,z])check(Number.isInteger(v)&&v>=0&&v<sourceVertices)
+          const paint=a.paint_color??a["slic3rpe:mmu_segmentation"]
+          if(paint)paintTriangle(paint,points,x,y,z,emit,vertex)
+          else{
+            const color=a.p1!==undefined?palette.get(path+"#"+(a.pid??objectPid)+":"+a.p1):undefined
+            emit(color??0,x,y,z)
           }
           break
         }
@@ -139,11 +159,20 @@ export function parseProject(bytes:Uint8Array):Project{
     parser.on("closetag",tag=>{
       if(tag.name.split(":").pop()!=="object")return
       check(part)
-      if(faces.length){
+      if(faces.size){
         part.positions=new Float32Array(points)
-        part.indices=new Uint32Array(faces)
+        let size=0
+        for(const group of faces.values())size+=group.length
+        part.indices=new Uint32Array(size)
+        let start=0
+        for(const [key,group] of faces){
+          const material=typeof key==="string"?{color:key}:{slot:key||undefined}
+          part.surfaces.push({...material,start,count:group.length})
+          part.indices.set(group,start)
+          start+=group.length
+        }
       }
-      points=[];faces=[];part=undefined
+      points=[];faces.clear();sourceVertices=0;part=undefined
     })
     entry.ondata=(error,chunk,last)=>{
       if(error)throw error
@@ -169,13 +198,21 @@ export function parseProject(bytes:Uint8Array):Project{
     for(const child of part.children)child.slot=slots.get(owner+"/"+id(child))
     if(part.positions)item.slot=slots.get(owner+"/"+owner)??item.slot
   }
-  let instances=0,drawn=0
+  let instances=0,drawn=0,surfaces=0
   function visit(ref:Ref,depth:number,parentSlot?:number){
     limit(depth<48&&++instances<12000)
     const part=parts.get(ref.key)
     check(part)
     const slot=ref.slot??parentSlot
-    if(part.indices&&slot)filaments.set(slot,colors.get(slot)!)
+    surfaces+=part.surfaces.length
+    limit(surfaces<=20000)
+    if(!part.color&&colors.has(1))part.defaultSlot=1
+    for(const surface of part.surfaces){
+      if(surface.slot&&!colors.has(surface.slot))surface.slot=undefined
+      // Unpainted Bambu faces use the first tool when there is no object override.
+      const assigned=surface.slot??slot??(!surface.color?part.defaultSlot:undefined)
+      if(assigned)filaments.set(assigned,colors.get(assigned)!)
+    }
     drawn+=(part.indices?.length??0)/3
     limit(drawn<=6000000)
     for(const child of part.children)visit(child,depth+1,slot)

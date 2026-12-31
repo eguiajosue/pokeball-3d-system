@@ -53,3 +53,57 @@ test("Optional corrupt slicer data does not override standard geometry",()=>{
   assert.equal(result.filaments.size,0)
   assert.equal(result.parts.size,1)
 })
+
+function painted(code:string){
+  return parseProject(zipSync({
+    "3D/3dmodel.model":model(mesh.replace('<triangle ',`<triangle paint_color="${code}" `)),
+    "Metadata/project_settings.config":strToU8(JSON.stringify({filament_colour:["#ffffff","#000000","#ff0000","#00ff00","#0000ff"]})),
+    "Metadata/model_settings.config":strToU8('<config><object id="1"><metadata key="extruder" value="5"/></object></config>')
+  }))
+}
+
+test("Bambu paint assigns four separate surfaces inside one triangle and preserves unpainted faces",()=>{
+  const result=painted("480C1C3")
+  const part=result.parts.get(result.items[0].key)!
+  assert.deepEqual([...result.filaments.keys()],[1,2,3,4,5])
+  assert.equal(part.indices!.length,21)
+  assert.equal(part.positions!.length,21)
+  for(const [slot,i] of [[1,0],[2,1],[3,2]]){
+    const surface=part.surfaces.find(s=>s.slot===slot)!
+    assert.ok(part.indices!.slice(surface.start,surface.start+3).includes(i))
+  }
+  assert.equal(part.surfaces.find(s=>!s.slot)?.count,9)
+})
+test("Bambu subdivisions preserve orientation and area, including nested splits",()=>{
+  for(const code of ["4","8","0C","481","485","489","480C2","480C6","480CA","480C1C3","48181"]){
+    const part=painted(code).parts.get("3d/3dmodel.model#1")!
+    const points=part.positions!,indices=part.indices!
+    let area=0
+    for(const s of part.surfaces.filter(s=>s.slot)){
+      for(let i=s.start;i<s.start+s.count;i+=3){
+        const [a,b,c]=indices.slice(i,i+3).map(n=>3*n)
+        const signed=((points[b]-points[a])*(points[c+1]-points[a+1])-(points[c]-points[a])*(points[b+1]-points[a+1]))/2
+        assert.ok(signed>0)
+        area+=signed
+      }
+    }
+    assert.equal(area,2,code)
+  }
+  for(const code of ["C","1","F","EE","bad-data"])assert.throws(()=>painted(code))
+})
+
+test("3MF triangle material index overrides the default on just that face",()=>{
+  const resource='<m:colorgroup id="9"><m:color color="#ff1234"/><m:color color="#1287ff"/></m:colorgroup>'
+  const result=parseProject(archive(resource+mesh.replace('id="1"','id="1" pid="9" pindex="0"').replace('<triangle ','<triangle p1="1" ')))
+  const part=result.parts.get("3d/3dmodel.model#1")!
+  assert.equal(part.color,"#ff1234")
+  assert.equal(part.surfaces.find(s=>s.color==="#1287ff")?.count,3)
+})
+
+test("Bambu faces without an object assignment inherit F1 alongside painted faces",()=>{
+  const result=parseProject(zipSync({
+    "3D/3dmodel.model":model(mesh.replace('<triangle ','<triangle paint_color="8" ')),
+    "Metadata/project_settings.config":strToU8('{"filament_colour":["#FFFFFF","#111111"]}')
+  }))
+  assert.deepEqual([...result.filaments.keys()],[1,2])
+})
