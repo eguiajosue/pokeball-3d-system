@@ -17,7 +17,8 @@ import { FileText } from "lucide-react"
 import { ReserveControl } from "./components/PercentControl"
 import { tr, language, chooseLanguage, type Language } from "@/lib/i18n"
 import { Settings, Languages } from "lucide-react"
-import { ExchangeNote, PriceSettings, RollCost, SaleBadge, SaleDetail, useExchange } from "./components/Pricing"
+import { quote } from "./lib/pricing"
+import { SaleBreakdown, money, ExchangeNote, PriceSettings, RollCost, SaleBadge, SaleDetail, useExchange } from "./components/Pricing"
 import { FilamentSample } from "@/components/FilamentSample"
 import { defaults } from "@/lib/workshop"
 import studioImage from "./data/studio.webp"
@@ -216,7 +217,9 @@ const missing=(m:Model)=>stock?Object.keys(m.n===18?{...m.f,"25":0}:m.f).filter(
 const ready=models.filter(m=>!missing(m).length)
 function showReady(){resetFilters();setFilters({availability:"ready"});go("catalog")}
 function toggle(id:string){setState(s=>({...s,owned:{...s.owned,[id]:!s.owned[id]}}))}
-function control(id:string){
+const detailQuote=detail?quote(detail,state,exchange.fx?.rate):null
+ const missingColors=detail?missing(detail):[]
+ function control(id:string){
  if(stock)return <Button variant="outline" size="sm" className="stock-amount" onClick={()=>viewRolls(id)}><Package/>{grams(stock[id]??0)}</Button>
  const have=!!owned[id];return <Button size="sm" aria-label={tr("Lo tengo ·")+" "+colors[id].name} aria-pressed={have} className={"toggle "+(have?"on":"")} variant="outline" onClick={()=>toggle(id)}>{have?<Check/>:<Plus/>}{have?tr("Lo tengo"):tr("Marcar")}</Button>}
 
@@ -535,7 +538,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
    <Button onClick={()=>setReview(false)}>{tr("Volver al lote")}</Button>
  </DialogContent></Dialog>
  <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-  {detail&&<DialogContent className="detail-dialog" style={primaryTypeStyle(detail.n)}>
+  {detail&&detailQuote&&<DialogContent className="detail-dialog" style={primaryTypeStyle(detail.n)}>
     <div className="product-scroll" ref={detailScroll}>
       <div className="detail-top">
         <div className="product-hero">
@@ -543,9 +546,9 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
           <Tier model={detail}/>
         </div>
         <div className="product-info">
-          <div className="product-meta"><PokemonTypes number={detail.n}/><span>{dexNo(detail.n)}</span></div>
+          <div className="product-meta"><span>{dexNo(detail.n)} · {regionLabel(species[detail.n].region)}</span><PokemonTypes number={detail.n}/></div>
           <DialogTitle>{detail.name}</DialogTitle>
-          <p className="catalog-caption">{regionLabel(species[detail.n].region)} · {kindLabel(species[detail.n].kind)}</p>
+          <p className="catalog-caption">{kindLabel(species[detail.n].kind)}</p>
           <DialogDescription className="sr-only">{tr("Ficha del modelo y consumo por unidad.")}</DialogDescription>
           <dl className="product-stats">
             <div>
@@ -554,21 +557,40 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
             </div>
             <div>
               <dt>{tr("Colores necesarios")}</dt>
-              <dd>{Object.keys(detail.f).length}
+              <dd>{detailQuote.materials.length}
                 <span className="product-samples">
-                  {Object.entries(detail.f).sort((a,b)=>b[1]-a[1]).map(([id])=><FilamentSample key={id} color={colors[id]}/>)}
+                  {detailQuote.materials.map(({id})=><FilamentSample key={id} color={colors[id]}/>)}
                 </span>
               </dd>
             </div>
           </dl>
           {stock&&<strong className="stock-capacity">{t("Capacidad con reserva","Capacity with reserve")} · {capacity(detail,stock,state.reserve)} {tr("piezas")}</strong>}
-          <div className="product-links">
-            <ModelDownload model={detail}/>
-            <a href={detail.url} target="_blank" rel="noreferrer">{tr("Ver diseño en N3D")} <ExternalLink size={14}/></a>
-            {detail.maker&&<a href={detail.maker} target="_blank" rel="noreferrer">{tr("Abrir MakerWorld")} <ExternalLink size={14}/></a>}
-          </div>
+          <SaleDetail model={detail} q={detailQuote} state={state} setState={setState} exchange={exchange}/>
         </div>
       </div>
+  {detail.n===18&&<><div className="warning"><AlertTriangle size={17}/> {tr("N3D omite el peso del negro.")} {state.pidgeotBlackCg?tr("Se usa tu peso personalizado."):tr("Total parcial.")}</div><div className="field"><Label htmlFor="blackWeight">{tr("Negro por pieza (g) según tu laminador")}</Label><div className="flex gap-2"><Input id="blackWeight" type="number" step=".01" min=".01" placeholder={tr("Peso por confirmar")} value={blackWeight} onChange={e=>setBlackWeight(e.target.value)}/><Button variant="outline" disabled={!Number.isFinite(Number(blackWeight))||Number(blackWeight)<.01||Number(blackWeight)>100000} onClick={()=>{const cg=Math.round(Number(blackWeight)*100);setState(s=>({...s,pidgeotBlackCg:cg}));toast.success(tr("Peso personalizado guardado"))}}>{tr("Guardar")}</Button></div></div></>}{detail.n===58&&<div className="warning"><AlertTriangle size={17}/> {tr("N3D indica acceso gratuito y también muestra un aviso de pago. Consulta MakerWorld.")}</div>}
+      <section className="detail-materials">
+        <header>
+          <h3>{tr("Materiales por unidad")}</h3>
+          <span>{missingColors.length?t("Pendientes","Missing")+" · "+missingColors.length:tr("✓ Tienes todos los colores")}</span>
+        </header>
+        {[...detailQuote.materials].sort((a,b)=>b.cg-a.cg).map(({id,cg,cost})=>
+          <div key={id} className="detail-color" data-missing={missingColors.includes(id)}>
+            <div className="color-cell">
+              <FilamentSample color={colors[id]}/>
+              <div><strong>{colors[id].name}</strong><small>{colors[id].series} · {colors[id].code}</small>
+                {missingColors.includes(id)&&<small className="material-status">{t("Falta material","Material needed")}</small>}
+              </div>
+            </div>
+            <div className="material-weight"><strong>{cg?grams(cg):tr("Sin peso")}</strong>
+              {cost!=null&&<small>{money(cost,detailQuote.cfg.currency)}</small>}
+            </div>
+            <RollCost id={id} exchange={exchange} state={state} setState={setState}/>
+            {control(id)}
+            <details><summary>{tr("Dónde comprar")}</summary><ShopLinks color={colors[id]}/></details>
+          </div>)}
+      </section>
+      <SaleBreakdown q={detailQuote} state={state} exchange={exchange}/>
       <div className="detail-family">
         <div className="family-heading">
           <h3>{tr("Familia evolutiva")}</h3>
@@ -586,9 +608,11 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
             </button>)}
         </div>
       </div>
-  <SaleDetail model={detail} state={state} setState={setState} exchange={exchange}/>
-  {detail.n===18&&<><div className="warning"><AlertTriangle size={17}/> {tr("N3D omite el peso del negro.")} {state.pidgeotBlackCg?tr("Se usa tu peso personalizado."):tr("Total parcial.")}</div><div className="field"><Label htmlFor="blackWeight">{tr("Negro por pieza (g) según tu laminador")}</Label><div className="flex gap-2"><Input id="blackWeight" type="number" step=".01" min=".01" placeholder={tr("Peso por confirmar")} value={blackWeight} onChange={e=>setBlackWeight(e.target.value)}/><Button variant="outline" disabled={!Number.isFinite(Number(blackWeight))||Number(blackWeight)<.01||Number(blackWeight)>100000} onClick={()=>{const cg=Math.round(Number(blackWeight)*100);setState(s=>({...s,pidgeotBlackCg:cg}));toast.success(tr("Peso personalizado guardado"))}}>{tr("Guardar")}</Button></div></div></>}{detail.n===58&&<div className="warning"><AlertTriangle size={17}/> {tr("N3D indica acceso gratuito y también muestra un aviso de pago. Consulta MakerWorld.")}</div>}
-<div className="small">{missing(detail).length?tr("Te falta ·")+" "+missing(detail).map(id=>(language==="en"?colors[id].name:colors[id].es)).join(", "):tr("✓ Tienes todos los colores")}</div>  <div className="detail-materials"><Label>{tr("Materiales por unidad")}</Label>{Object.entries(detail.f).sort((a,b)=>b[1]-a[1]).map(([id,cg])=><div key={id} className="detail-color"><div className="color-cell"><FilamentSample color={colors[id]}/><div><strong>{colors[id].name}</strong><small>{colors[id].series} · {colors[id].code}</small></div></div><strong>{grams(cg)}</strong><div>{control(id)}<ShopLinks color={colors[id]}/></div></div>)}</div>
+          <div className="product-links">
+            <ModelDownload model={detail}/>
+            <a href={detail.url} target="_blank" rel="noreferrer">{tr("Ver diseño en N3D")} <ExternalLink size={14}/></a>
+            {detail.maker&&<a href={detail.maker} target="_blank" rel="noreferrer">{tr("Abrir MakerWorld")} <ExternalLink size={14}/></a>}
+          </div>
     </div>
     <footer className="product-actions">
       <div className="product-total">

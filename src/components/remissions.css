@@ -34,3 +34,5 @@
   .dispatch-edit {grid-column:2}
   .dispatch-cost {font-size:13px;flex-wrap:wrap;gap:8px}
 }
+.dispatch-product {display:flex;align-items:center;gap:12px;min-width:0;overflow-wrap:anywhere}
+.dispatch-product img {width:48px;height:48px;object-fit:contain;flex:none;image-rendering:pixelated}

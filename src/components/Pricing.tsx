@@ -5,7 +5,7 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from "react"
 import { DollarSign, Pencil, ArrowRight, Minus, Plus } from "lucide-react"
 import { toast } from "sonner"
 import { colors } from "@/lib/catalog"
-import { grams, format, type State, type Model } from "@/lib/domain"
+import { format, type State, type Model } from "@/lib/domain"
 import { changeCurrency, defaultPricing, machineRate, pricingSchema, quote, rollAmount, type Pricing } from "@/lib/pricing"
 import { defaults } from "@/lib/workshop"
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger } from "./ui/dialog"
@@ -52,7 +52,7 @@ export function useExchange(){
 type Exchange=ReturnType<typeof useExchange>
 const amounts={minimumFractionDigits:2,maximumFractionDigits:2}
 const currencyFormat={"es-MX":new Intl.NumberFormat("es-MX",amounts),"en-US":new Intl.NumberFormat("en-US",amounts)}
-function money(n:number, currency:string){return "$"+currencyFormat[tr("es-MX")].format(n)+" "+currency}
+export function money(n:number, currency:string){return "$"+currencyFormat[tr("es-MX")].format(n)+" "+currency}
 export function ExchangeNote({exchange}:{exchange:Exchange}){
   const {fx,status,retry}=exchange
   return <small className="fx-note">
@@ -179,33 +179,34 @@ function PriceRounding({model,state,setState,exchange,q}:QuoteProps&Editor&{q:Re
   </div>
 }
 
-export function SaleDetail({model,state,setState,exchange}:QuoteProps&Editor){
-  const q=quote(model,state,exchange.fx?.rate)
+type ModelQuote=ReturnType<typeof quote>
+export function SaleDetail({model,state,setState,exchange,q}:QuoteProps&Editor&{q:ModelQuote}){
   const {cfg}=q
-  const rows:[string,number][]=[
-    [tr("Filamento"),q.material],[tr("Reserva"),q.reserve],[tr("Máquina"),q.machine],[tr("Luz"),q.electricity],
-    [tr("Montaje"),q.labor],[tr("Empaque y extras"),cfg.packaging],[tr("Costo unitario"),q.cost],
-    [cfg.method==="margin"?tr("Ganancia por margen"):tr("Ganancia por recargo"),(q.price??0)-q.cost]]
   return <section className="sale-detail">
     <header><strong>{tr("Venta sugerida por unidad")}</strong>
       {q.price!==null && <Amount value={q.price} currency={cfg.currency} fx={exchange.fx}/>}
     </header>
     <PriceRounding key={[model.n,cfg.currency,q.suggestedCents].join("-")} model={model} q={q}
       state={state} setState={setState} exchange={exchange}/>
-    {q.missing.length>0 && <p>{tr("Agrega los precios que faltan para cotizar.")}</p>}
+    {q.missing.length>0 && <p className="price-pending"><DollarSign className="missing-price"/>{q.missing.length===1?tr("Falta 1 precio"):tr("Faltan")+" "+q.missing.length+" "+tr("precios")}</p>}
     {q.needsRate && <p>{tr("Se necesita el tipo de cambio para cotizar.")}</p>}
     {q.unknownWeight && <p>{tr("Falta el peso del negro de Pidgeot.")}</p>}
-    <details key={model.n}>
-      <summary>{tr("Costos y precios de filamento")}</summary>
-      {q.materials.map(({id,cg,cost})=><div className="cost-row" key={id}>
-        <span>{colors[id].name} · {cg?grams(cg):tr("Sin peso")}{cost!=null && <small>{money(cost,cfg.currency)}</small>}</span>
-        <RollCost id={id} exchange={exchange} state={state} setState={setState}/>
-      </div>)}
-      {q.price!==null && <>
+  </section>
+}
+
+export function SaleBreakdown({q,exchange,state}:{q:ModelQuote;exchange:Exchange;state:State}){
+  const {cfg}=q
+  if(q.price===null)return null
+  const rows:[string,number][]=[
+    [tr("Filamento"),q.material],[tr("Reserva"),q.reserve],[tr("Máquina"),q.machine],[tr("Luz"),q.electricity],
+    [tr("Montaje"),q.labor],[tr("Empaque y extras"),cfg.packaging],[tr("Costo unitario"),q.cost],
+    [cfg.method==="margin"?tr("Ganancia por margen"):tr("Ganancia por recargo"),q.price-q.cost]]
+  return <section className="sale-breakdown">
+    <h3>{tr("Desglose de costos")}</h3>
+    <div className="cost-grid">
         {rows.map(([label,value])=>value!==0 && <div className="cost-row" key={label}><span>{label}</span>{money(value,cfg.currency)}</div>)}
-        <p>{format(q.hours)} {tr("h de impresión ·")} {q.profile?tr("Placas importadas"):tr("Estimación por gramos/hora")} · {cfg.method==="margin"?tr("Margen"):tr("Recargo")} {format(cfg.profit)} %</p>
-      </>}
-    </details>
+    </div>
+    <p>{format(q.hours)} {tr("h de impresión ·")} {q.profile?tr("Placas importadas"):tr("Estimación por gramos/hora")} · {cfg.method==="margin"?tr("Margen"):tr("Recargo")} {format(cfg.profit)} %</p>
     {(cfg.currency==="MXN" || q.materials.some(m=>state.costs?.[m.id]?.currency==="MXN"))&&<ExchangeNote exchange={exchange}/>}
   </section>
 }

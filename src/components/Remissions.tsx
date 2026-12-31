@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { Button } from "./ui/button"
 import { RollCost, ExchangeNote, type useExchange } from "./Pricing"
 import { language, tr } from "@/lib/i18n"
-import { colors, modelById } from "@/lib/catalog"
+import { colors, modelById, spriteUrl } from "@/lib/catalog"
 import { grams, type Model, type Movement, type Order, type State } from "@/lib/domain"
 import { money, prepareDelivery, roundingTotal, signedAmount, totals, type DocumentData } from "@/lib/delivery"
 import { FilamentSample } from "./FilamentSample"
@@ -87,9 +87,12 @@ export function Remissions({models,state,setState,exchange,source,reset,openPidg
       {items.map(({n,qty},i)=>{
         const row=delivery?.rows[i]
         return <div className="dispatch-item" key={n}>
-          <div><strong>{modelById[n].name} × {qty}</strong>
-            {row&&<p>{t("Costo","Cost")} {money(row.cost)} + {gain.toLowerCase()} {money((row.suggested??row.price)-row.cost)} = {money(row.suggested??row.price)} {tr("por pieza")}</p>}
-            {row?.suggested!==undefined&&<p>{tr("Precio ajustado")} · {money(row.price)} ({signedAmount(row.price-row.suggested)})</p>}
+          <div className="dispatch-product">
+            <img src={spriteUrl(n)} width="48" height="48" alt="" onError={e=>e.currentTarget.hidden=true}/>
+            <div><strong>{modelById[n].name} × {qty}</strong>
+              {row&&<p>{t("Costo","Cost")} {money(row.cost)} + {gain.toLowerCase()} {money((row.suggested??row.price)-row.cost)} = {money(row.suggested??row.price)} {tr("por pieza")}</p>}
+              {row?.suggested!==undefined&&<p>{tr("Precio ajustado")} · {money(row.price)} ({signedAmount(row.price-row.suggested)})</p>}
+            </div>
           </div>
           {row&&<strong>{money(row.price*qty)}</strong>}
           {!locked&&<div className="dispatch-edit">

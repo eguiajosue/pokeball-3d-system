@@ -1,3 +1,5 @@
+import {readFileSync} from "node:fs"
+import catalog from "../src/data/catalog.json" with {type:"json"}
 import test from "node:test"
 import assert from "node:assert/strict"
 import {initialState,registerProduction,validateState,type Model} from "../src/lib/domain.ts"
@@ -27,4 +29,12 @@ test("Production stores original priced lines or recipes for unpriced batches, i
   const unpriced=registerProduction({...state,costs:{}},[model])
   assert.deepEqual(unpriced.movements[0].recipes,[{n:4,qty:2,f:{54:5000}}])
   assert.throws(()=>validateState(saved,new Set(["4"]),new Set(["1"])))
+})
+
+test("Every printable design has a local PNG for the delivery note",()=>{
+  for(const n of Object.keys(catalog.models)){
+    const bytes=readFileSync(new URL(`../public/sprites/${n}.png`,import.meta.url))
+    assert.equal(bytes.subarray(0,8).toString("hex"),"89504e470d0a1a0a",n)
+    assert.ok(bytes.readUInt32BE(16)>0&&bytes.readUInt32BE(20)>0,n)
+  }
 })

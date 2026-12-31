@@ -315,7 +315,7 @@ const english = {
   "Agrega los precios que faltan para cotizar.": "Add the missing prices for a quote.",
   "Se necesita el tipo de cambio para cotizar.": "An exchange rate is required for this quote.",
   "Falta el peso del negro de Pidgeot.": "Pidgeot’s black filament weight is missing.",
-  "Costos y precios de filamento": "Filament costs and prices",
+  "Desglose de costos": "Cost breakdown",
   "h de impresión ·": "h printing ·",
   "Placas importadas": "Imported plates",
   "Estimación por gramos/hora": "Estimated from grams per hour",

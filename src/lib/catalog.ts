@@ -35,3 +35,7 @@ export function loadImage(n:number){
  if(!imageCache.has(group))imageCache.set(group,imageModules[`../data/images-${String(group).padStart(2,"0")}.json`]())
  return imageCache.get(group)!.then(d=>d[n])
 }
+
+// N3D-Pixel-Sprites.json is matched by species.key (or national ID) at import time.
+// Use the design ID here so variants never inherit the standard sprite.
+export const spriteUrl=(n:number)=>import.meta.env.BASE_URL+"sprites/"+n+".png"
