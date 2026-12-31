@@ -70,6 +70,7 @@ function Menu({field,title,value,counts,change}:{field:Field;title:string;value?
 }
 
 type Props={
+  only3d:boolean;toggle3d:(v:boolean)=>void
   filters:Filters;counts:Counts;change:(key:Field,id?:string)=>void;reset:()=>void
   query:string;setQuery:(q:string)=>void;sort:string;setSort:(s:string)=>void
   showLocked:boolean;toggleLocked:(v:boolean)=>void;stocked:number;inventory:()=>void
@@ -77,7 +78,7 @@ type Props={
 const basic:Field[]=["generation","region","place","type","body","kind"]
 const advanced:Field[]=["filament","material","count","access","family"]
 
-export function CatalogFilters({filters,counts,change,reset,query,setQuery,sort,setSort,showLocked,toggleLocked,stocked,inventory}:Props){
+export function CatalogFilters({only3d,toggle3d,filters,counts,change,reset,query,setQuery,sort,setSort,showLocked,toggleLocked,stocked,inventory}:Props){
   const [more,setMore]=useState(false)
   const labels:Record<Field,string>={
     generation:t("Generación","Generation"),region:t("Región de origen","Debut region"),place:t("Lugar de aparición","Location"),type:t("Tipo de Pokémon","Pokémon type"),
@@ -92,6 +93,9 @@ export function CatalogFilters({filters,counts,change,reset,query,setQuery,sort,
     <div className="facet-search">
       <div className="search"><Search size={17}/><Input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={tr("Nombre o número")} aria-label={tr("Buscar Pokémon")}/></div>
       <label className="locked-toggle"><input type="checkbox" checked={showLocked} onChange={e=>toggleLocked(e.target.checked)}/>{t("Mostrar bloqueados","Show locked Pokémon")}</label>
+      <label className="locked-toggle" title={t("Archivos 3MF guardados en este navegador","3MF files saved in this browser")}>
+        <input type="checkbox" checked={only3d} onChange={e=>toggle3d(e.target.checked)}/>{t("Con modelo 3D","With 3D model")}
+      </label>
       <Button variant="outline" aria-expanded={more} aria-controls="more-fields" onClick={()=>setMore(!more)}><SlidersHorizontal/>{t("Más filtros","More filters")}{extra?" · "+extra:""}</Button>
       <label className="facet-sort"><ArrowUpDown size={15}/><select aria-label={tr("Ordenar modelos")} value={sort} onChange={e=>setSort(e.target.value)}>
         <option value="number">{tr("N.º Pokédex")}</option><option value="name">{tr("Nombre A–Z")}</option><option value="weight">{tr("Mayor consumo")}</option>
@@ -106,7 +110,7 @@ export function CatalogFilters({filters,counts,change,reset,query,setQuery,sort,
       <p>{t("La generación indica en qué grupo de juegos debutó la especie original, incluidas sus variantes. La región indica dónde apareció por primera vez un Pokémon. El lugar indica dónde puedes encontrarlo. Si no conoces su nombre, prueba con un color o un tipo, como Agua o Fuego.","Generation groups designs by the game generation in which the original species debuted. Region is where a Pokémon debuted. Location is where it can be found. If you don't know its name, try a color or a type like Water or Fire.")}</p>
       <p>{t("Los números cuentan diseños, incluidas las variantes. En Más filtros puedes buscar por el material que tienes o por la cantidad de colores que necesitas.","Counts include alternate designs. Use More filters to find models by the materials you have or the number of colors required.")}</p>
     </details>
-    {(active.length>0||query||sort!=="number")&&<div className="facet-chips">
+    {(only3d||active.length>0||query||sort!=="number")&&<div className="facet-chips">
       {active.map(k=><button className={basic.includes(k)?"basic-chip":""} key={k} onClick={()=>change(k)}>{labels[k]} · {option(k,filters[k]!)} <X size={14}/></button>)}
       <button onClick={reset}>{tr("Limpiar filtros")}</button>
     </div>}

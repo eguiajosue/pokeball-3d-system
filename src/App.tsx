@@ -24,14 +24,14 @@ import { defaults } from "@/lib/workshop"
 import studioImage from "./data/studio.webp"
 import { lazy, Suspense, useDeferredValue } from "react"
 import { LoadingImage, PageSkeleton } from "@/components/Loading"
-import { ModelFile } from "./components/ModelFile"
+import { ModelFile, useProjectIds } from "./components/ModelFile"
 import { ModelDownload } from "@/components/ModelDownload"
 import { PokemonTypes, primaryTypeStyle } from "@/components/PokemonTypes"
 import {motion, MotionConfig} from "motion/react"
 import {Sun, Moon, Maximize2} from "lucide-react"
 import {Toaster} from "sonner"
 import {useEffect,useMemo,useRef,useState,type ReactNode} from "react"
-import {LockKeyhole,Grid2X2,Layers,Calculator,History,Search,Plus,Minus,ArrowUpRight,ArrowRight,ArrowDownToLine,Upload,Package,Boxes,AlertTriangle,Check,Trash2,Settings2,ExternalLink,ChevronsUpDown,ShoppingCart,X,PanelLeft,House,ChevronRight,Info,Database,Printer,CheckCircle2} from "lucide-react"
+import {Box,LockKeyhole,Grid2X2,Layers,Calculator,History,Search,Plus,Minus,ArrowUpRight,ArrowRight,ArrowDownToLine,Upload,Package,Boxes,AlertTriangle,Check,Trash2,Settings2,ExternalLink,ChevronsUpDown,ShoppingCart,X,PanelLeft,House,ChevronRight,Info,Database,Printer,CheckCircle2} from "lucide-react"
 import {toast} from "sonner"
 import {Button} from "@/components/ui/button"
 import {Card,CardContent,CardHeader,CardTitle,CardDescription} from "@/components/ui/card"
@@ -230,9 +230,12 @@ const detailQuote=detail?quote(detail,state,exchange.fx?.rate):null
  const [showLocked,setShowLocked]=useState(()=>{
    try{return localStorage.getItem("studio-show-locked")!=="false"}catch{return true}
  })
- useEffect(()=>setLimit(48),[filters,sort,query,showLocked])
+ const projectIds=useProjectIds()
+ const [only3d,setOnly3d]=useState(false)
+ useEffect(()=>setLimit(48),[filters,sort,query,showLocked,only3d])
  const isVisible=(n:number)=>showLocked||hasRecipe(modelById[n])
- const rows=useMemo(()=>filterRows(entries,families,colors,m=>missing(m).length),[entries,owned,stock,state.reserve])
+ const allRows=useMemo(()=>filterRows(entries,families,colors,m=>missing(m).length),[entries,owned,stock,state.reserve])
+ const rows=useMemo(()=>only3d?allRows.filter(row=>projectIds.has(row.entry.n)):allRows,[only3d,allRows,projectIds])
  function changeLockedVisibility(checked:boolean){
    setShowLocked(checked)
    setFilters(reconcile(rows,filters,checked))
@@ -280,6 +283,7 @@ const key=normalize(invQuery)
    })
  }
  function resetFilters(){
+   setOnly3d(false)
    setFilters({})
    setQuery("")
    setSort("number")
@@ -417,7 +421,7 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
     </div>
    </>}
    {page==="catalog"&&<>
-    <CatalogFilters filters={filters} counts={counts}
+    <CatalogFilters only3d={only3d} toggle3d={setOnly3d} filters={filters} counts={counts}
       change={(key,id)=>setFilters(reconcile(rows,{...filters,[key]:id},showLocked,id?query:""))}
       reset={resetFilters} query={query} setQuery={setQuery} sort={sort} setSort={setSort}
       showLocked={showLocked} toggleLocked={changeLockedVisibility} stocked={stocked} inventory={()=>go("inventory")}/>
@@ -439,9 +443,9 @@ download(language==="en"?"filament-list.csv":"lista-de-filamentos.csv","\ufeff"+
           <PokemonTypes number={m.n}/>
           <small>{lockedLabel}</small>
         </CardContent>
-      </Card>:<Card className="model-card" style={primaryTypeStyle(m.n)} key={m.n}><button className="photo-button" aria-label={tr("Ver")+" "+m.name} onClick={()=>openModel(m)}><Photo model={m}/>{m.tier!=="Unknown"&&<Tier model={m}/>}<span className="photo-id">{dexNo(m.n)}</span></button><CardContent><button className="model-name" onClick={()=>openModel(m)}>{m.name}<ArrowUpRight size={15}/></button><PokemonTypes number={m.n}/><button className={"card-status text-left "+(missing(m).length?"muted":"text-green")} onClick={()=>openModel(m)}>{missing(m).length===0?tr("✓ Tengo todos los colores"):missing(m).length===1?tr("Falta")+" "+(language==="en"?colors[missing(m)[0]].name:colors[missing(m)[0]].es):tr("Faltan")+" "+missing(m).length+" "+tr("colores")}</button><div className="model-meta"><div className="swatches" aria-label={tr("Filamentos")}>{Object.keys(m.n===18?{...m.f,"25":0}:m.f).map(id=><span key={id}><FilamentSample color={colors[id]}/></span>)}</div><span>{grams(m.cg)}{m.n===18&&!state.pidgeotBlackCg?"*":""}</span></div>{stock&&<strong className="stock-capacity">{t("Capacidad","Capacity")} · {capacity(m,stock,state.reserve)} {tr("piezas")}</strong>}<SaleBadge model={m} state={state} exchange={exchange} open={()=>openModel(m)}/><Button className="full" variant={state.order[m.n]?"secondary":"outline"} size="sm" onClick={()=>add(m)}><Plus size={15}/>{state.order[m.n]?tr("Otra ·")+" "+state.order[m.n]+" "+tr("en lote"):tr("Añadir al lote")}</Button></CardContent></Card>)}</div>
+      </Card>:<Card className="model-card" style={primaryTypeStyle(m.n)} key={m.n}><button className="photo-button" aria-label={tr("Ver")+" "+m.name} onClick={()=>openModel(m)}><Photo model={m}/>{m.tier!=="Unknown"&&<Tier model={m}/>}<span className="photo-id">{dexNo(m.n)}</span>{projectIds.has(m.n)&&<span className="file-badge"><Box size={14}/>3D</span>}</button><CardContent><button className="model-name" onClick={()=>openModel(m)}>{m.name}<ArrowUpRight size={15}/></button><PokemonTypes number={m.n}/><button className={"card-status text-left "+(missing(m).length?"muted":"text-green")} onClick={()=>openModel(m)}>{missing(m).length===0?tr("✓ Tengo todos los colores"):missing(m).length===1?tr("Falta")+" "+(language==="en"?colors[missing(m)[0]].name:colors[missing(m)[0]].es):tr("Faltan")+" "+missing(m).length+" "+tr("colores")}</button><div className="model-meta"><div className="swatches" aria-label={tr("Filamentos")}>{Object.keys(m.n===18?{...m.f,"25":0}:m.f).map(id=><span key={id}><FilamentSample color={colors[id]}/></span>)}</div><span>{grams(m.cg)}{m.n===18&&!state.pidgeotBlackCg?"*":""}</span></div>{stock&&<strong className="stock-capacity">{t("Capacidad","Capacity")} · {capacity(m,stock,state.reserve)} {tr("piezas")}</strong>}<SaleBadge model={m} state={state} exchange={exchange} open={()=>openModel(m)}/><Button className="full" variant={state.order[m.n]?"secondary":"outline"} size="sm" onClick={()=>add(m)}><Plus size={15}/>{state.order[m.n]?tr("Otra ·")+" "+state.order[m.n]+" "+tr("en lote"):tr("Añadir al lote")}</Button></CardContent></Card>)}</div>
       <InfiniteResults limit={limit} total={catalog.length} step={48} setLimit={setLimit}/>
-    </>:<Card><Empty icon={<Search size={24}/>} title={tr("Sin resultados")} description={tr("Prueba con otro nombre o cambia los filtros.")} action={<Button variant="outline" onClick={resetFilters}>{tr("Limpiar filtros")}</Button>}/></Card>}
+    </>:<Card><Empty icon={<Search size={24}/>} title={tr("Sin resultados")} description={only3d&&!projectIds.size?t("Abre una ficha y selecciona Modelo 3D para guardar un 3MF en este navegador.","Open a design and select 3D model to save a 3MF in this browser."):tr("Prueba con otro nombre o cambia los filtros.")} action={<Button variant="outline" onClick={resetFilters}>{tr("Limpiar filtros")}</Button>}/></Card>}
    </>}
    {page==="inventory"&&<>
 <div className="toolbar"><strong>{stocked} {stock?t("de 49 colores disponibles","of 49 colors available"):tr("de 49 colores marcados")}</strong>{ready.length>0&&<Button onClick={showReady}>{tr("Tengo todos los colores ·")} {ready.length} <ArrowRight/></Button>}</div>

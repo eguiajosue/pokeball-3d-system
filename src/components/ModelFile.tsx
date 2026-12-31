@@ -13,9 +13,38 @@ const t=(es:string,en:string)=>language==="es"?es:en
 const storageError=()=>t("No se pudo acceder al almacenamiento local. Revisa el espacio y los permisos.","Local storage unavailable. Check space and permissions.")
 const tooLarge=()=>t("El proyecto supera el límite del visor. Exporta menos piezas o reduce la malla.","Project exceeds preview limits. Export fewer parts or simplify the mesh.")
 
+const projectPrefix="user-3mf:"
+const projectChange="studio-3mf-change"
+
+// Read only keys so browsing the catalog never loads the project files into memory.
+export function useProjectIds(){
+  const [ids,setIds]=useState<Set<number>>(()=>new Set())
+  useEffect(()=>{
+    let revision=0
+    async function refresh(){
+      const current=++revision
+      try{
+        const keys=await accessFile("readonly",store=>store.getAllKeys(
+          IDBKeyRange.bound(projectPrefix,projectPrefix+"\uffff")
+        ))
+        if(current===revision)setIds(new Set(keys.map(key=>Number(String(key).slice(projectPrefix.length)))))
+      }catch{ /* Browsing remains available when local storage is blocked. */ }
+    }
+    void refresh()
+    window.addEventListener(projectChange,refresh)
+    window.addEventListener("focus",refresh)
+    return ()=>{
+      revision++
+      window.removeEventListener(projectChange,refresh)
+      window.removeEventListener("focus",refresh)
+    }
+  },[])
+  return ids
+}
+
 export function ModelFile({model}:{model:Model}){
   // Separate namespace from legacy free print files, including G-code.
-  const key="user-3mf:"+model.n
+  const key=projectPrefix+model.n
   const [open,setOpen]=useState(false)
   const [file,setFile]=useState<File>()
   const [error,setError]=useState("")
@@ -57,7 +86,10 @@ export function ModelFile({model}:{model:Model}){
         return
       }
       try{
-        if(save)await accessFile("readwrite",store=>store.put(candidate,key))
+        if(save){
+          await accessFile("readwrite",store=>store.put(candidate,key))
+          window.dispatchEvent(new Event(projectChange))
+        }
         if(worker.current===task){
           setFile(candidate)
           setProject(data.project)
@@ -111,6 +143,7 @@ export function ModelFile({model}:{model:Model}){
     setBusy(true)
     try{
       await accessFile("readwrite",store=>store.delete(key))
+      window.dispatchEvent(new Event(projectChange))
       setProject(undefined);setFile(undefined);setError("")
     }catch{setError(storageError())}
     finally{setBusy(false)}
