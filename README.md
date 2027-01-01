@@ -18,6 +18,12 @@ En la ficha de un modelo con receta, abre **Modelo 3D** sobre la foto y elige **
 
 La vista de Three.js requiere WebGL 2. Lee las mallas, los componentes internos y sus posiciones. Muestra materiales por objeto y cara, los filamentos de Bambu Studio por pieza y la pintura por triángulo, incluidas las subdivisiones de cada cara. Pulsa un filamento para aislar sus piezas y **Todos** para recuperar la vista completa. Las texturas y los proyectos que solo contienen G-code quedan fuera de la vista. El límite de entrada es de 256 MiB y se aplican límites de geometría para proteger la memoria del dispositivo.
 
+## Colección de personajes
+
+La entrada principal permite elegir Pokébolas o Personajes. El catálogo de figuras incluye las 1.025 especies obtenidas de [PokéAPI](https://pokeapi.co/api/v2/pokemon-species?limit=2000) y miniaturas locales de su [colección de ilustraciones](https://github.com/PokeAPI/sprites). La casilla «Con modelo 3D» muestra las figuras con un archivo guardado en el navegador. La imagen pasa a color al guardar un 3MF y vuelve a gris al eliminarlo.
+
+En «Modelo y filamentos» se registran los gramos por filamento de una figura. Guardar la receta habilita su uso en lotes y remisiones. Cada colección conserva su propio inventario, historial y respaldo. El respaldo de personajes incluye sus recetas. Los 3MF se descargan individualmente desde el visor.
+
 ## Desarrollo
 ```bash
 npm ci

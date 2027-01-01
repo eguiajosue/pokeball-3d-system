@@ -28,7 +28,7 @@ export function filterRows(entries:Entry[],families:number[][],colors:Record<str
       generation:generation?[generation]:[],
       region:region?[region]:[],
       place:places.filter(p=>matchesGroup(n,"all",p.name)).map(p=>p.name),
-      kind:[kind],type:(types as Record<number,string[]>)[n]??[],body:body?[body]:[],
+      kind:[kind],type:(types as Record<number,string[]>)[n>10000?n-10000:n]??[],body:body?[body]:[],
       family:family?[family]:[],filament:ids,
       material:[...new Set(ids.map(id=>colors[id].series))],
       count:ids.length?[String(ids.length)]:[],

@@ -4,7 +4,7 @@ import type { Model, State, Order } from "./domain.ts"
 
 const cents = z.number().int().nonnegative()
 const recipeSchema = z.object({
-  n:z.number().int().min(1).max(4003), qty:z.number().int().min(1).max(9999),
+  n:z.number().int().min(1).max(12000), qty:z.number().int().min(1).max(9999),
   f:z.record(z.string(),z.number().int().positive().max(1e10)),
 })
 export const recipesSchema=z.array(recipeSchema).min(1).max(1026)

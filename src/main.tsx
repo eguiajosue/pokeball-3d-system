@@ -1,6 +1,10 @@
 import React, { useEffect } from "react"
 import { createRoot } from "react-dom/client"
 import App from "./App"
+import {language} from "./lib/i18n"
+import studioPhoto from "./data/studio.webp"
+import {artwork} from "./lib/characters"
+import "./collections.css"
 import "./index.css"
 import "./studio.css"
 import "./loading.css"
@@ -39,6 +43,13 @@ function Startup() {
     const limit = window.setTimeout(reveal, 1800)
     return () => { active = false; clearTimeout(limit) }
   }, [])
+  if(!location.hash&&!new URLSearchParams(location.search).has("section")){
+    const en=language==="en"
+    return <main className="collection-home"><h1>{en?"Choose a collection":"Elige una colección"}</h1><div>
+      <a href="?section=pokeballs#/dashboard"><img src={studioPhoto} alt=""/><strong>{en?"Poké Balls":"Pokébolas"} ↗</strong></a>
+      <a href="?section=characters#/catalog"><img src={artwork(25)} alt=""/><strong>{en?"Characters":"Personajes"} ↗</strong></a>
+    </div></main>
+  }
   return <App/>
 }
 

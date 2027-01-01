@@ -1,3 +1,4 @@
+import {characterMode} from "@/lib/characters"
 import {useState} from "react"
 import {History,Map,MapPin,Palette,Shapes,Tags,Spool,Layers,Network,KeyRound,SwatchBook,Search,SlidersHorizontal,X,ArrowRight,ArrowUpDown,Globe2,HelpCircle,Flame,Droplet,Leaf,Zap,Snowflake,Wind,Bug,Mountain,Moon,Heart,Ghost,Shield,Brain,Swords,Skull,Orbit,Sun,type LucideIcon} from "lucide-react"
 import {Button} from "./ui/button"
@@ -92,7 +93,7 @@ export function CatalogFilters({only3d,toggle3d,filters,counts,change,reset,quer
   return <section className="catalog-facets" aria-label={tr("Filtros")}>
     <div className="facet-search">
       <div className="search"><Search size={17}/><Input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={tr("Nombre o número")} aria-label={tr("Buscar Pokémon")}/></div>
-      <label className="locked-toggle"><input type="checkbox" checked={showLocked} onChange={e=>toggleLocked(e.target.checked)}/>{t("Mostrar bloqueados","Show locked Pokémon")}</label>
+      <label className="locked-toggle"><input type="checkbox" checked={showLocked} onChange={e=>toggleLocked(e.target.checked)}/>{characterMode?t("Mostrar sin receta","Show without recipe"):t("Mostrar bloqueados","Show locked Pokémon")}</label>
       <label className="locked-toggle" title={t("Archivos 3MF guardados en este navegador","3MF files saved in this browser")}>
         <input type="checkbox" checked={only3d} onChange={e=>toggle3d(e.target.checked)}/>{t("Con modelo 3D","With 3D model")}
       </label>

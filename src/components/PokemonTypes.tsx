@@ -24,10 +24,12 @@ function typeStyle(name: string) {
 }
 
 export function primaryTypeStyle(number: number) {
+  if(number>10000)number-=10000
   return types[number]?typeStyle(types[number][0]):undefined
 }
 
 export function PokemonTypes({ number }: { number: number }) {
+  if(number>10000)number-=10000
   return (
     <span className="pokemon-types">
       {types[number]?.map(name => (

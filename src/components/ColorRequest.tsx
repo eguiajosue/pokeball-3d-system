@@ -1,3 +1,4 @@
+import {characterMode} from "@/lib/characters"
 import {Sprite} from "./ModelPhoto"
 import {ModelPicker} from "./ModelPicker"
 import {balances} from "@/lib/stock"
@@ -52,7 +53,7 @@ export function ColorRequest({state,models}:Props){
   return <div className="remissions request-page">
     <section className="dispatch-panel">
       <header>
-        <h2>{t("Pokébolas a imprimir","Poké Balls to print")}</h2>
+        <h2>{characterMode?t("Personajes a imprimir","Characters to print"):t("Pokébolas a imprimir","Poké Balls to print")}</h2>
         {!!Object.keys(state.order).length&&<Button variant="outline" onClick={()=>{setOrder({...state.order});setChoices({})}}>
           {t("Usar lote actual","Use current batch")}
         </Button>}

@@ -1,3 +1,4 @@
+import {characterMode} from "./characters"
 import { brandedPdf, ink, muted, green, tint } from "./brandedPdf"
 import { rgb, type PDFPage } from "pdf-lib"
 import { money, roundingTotal, signedAmount, totals, type DocumentData } from "./delivery"
@@ -13,7 +14,19 @@ export async function deliveryPdf(data:DocumentData, detailed:boolean,en:boolean
   const sprites=await Promise.all(data.rows.map(async row=>{
     try{
       const response=await fetch(spriteUrl(row.n))
-      if(response.ok)return await doc.embedPng(await response.arrayBuffer())
+      if(!response.ok)return
+      if(characterMode){
+        const bitmap=await createImageBitmap(await response.blob())
+        try{
+          const canvas=document.createElement("canvas")
+          canvas.width=canvas.height=96
+          const context=canvas.getContext("2d")
+          if(context){
+            context.drawImage(bitmap,0,0,96,96)
+            return await doc.embedPng(canvas.toDataURL("image/png"))
+          }
+        }finally{bitmap.close()}
+      }else return await doc.embedPng(await response.arrayBuffer())
     }catch{ /* The product name remains visible. */ }
   }))
   const method=data.method==="margin"?t("Margen","Margin"):t("Recargo","Markup")
@@ -22,7 +35,7 @@ export async function deliveryPdf(data:DocumentData, detailed:boolean,en:boolean
     page=pageHeader()
     text(data.currency+"    /    "+method+" "+data.profit+" %",563,108,10,true,ink,true)
     bar(122,26,green)
-    text(t("Pokébola","Poké Ball"),39,139,10,true)
+    text(characterMode?t("Personaje","Character"):t("Pokébola","Poké Ball"),39,139,10,true)
     for(const [label,x] of [[t("Cant.","Qty"),211],[t("Costo unit.","Unit cost"),292],[method+t(" unit."," / unit"),373],[t("Precio unit.","Unit price"),457],[t("Importe","Amount"),555]] as const)
       text(label,x,139,9,true,ink,true)
     y=148

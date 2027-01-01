@@ -1,3 +1,4 @@
+import {characterMode,characters,offset,artwork} from "./characters"
 import {species,baseNumber} from "./taxonomy"
 import source from "@/data/catalog.json"
 import type {Model,Color} from "./domain"
@@ -18,12 +19,13 @@ const illustrations=import.meta.glob<string>("../data/{johto,hoenn}/*.{png,webp}
 const regionalImages=new Map(Object.entries(illustrations).map(([path,load])=>[
  Number(path.split("/").pop()!.split(".")[0]),load
 ]))
-export const modelById=Object.fromEntries(models.map(m=>[m.n,m]))
-export const modelIds=new Set(models.map(m=>String(m.n)))
+export const modelById=Object.fromEntries((characterMode?characters:models).map(m=>[m.n,m]))
+export const modelIds=new Set((characterMode?characters:models).map(m=>String(m.n)))
 export const colorIds=new Set(Object.keys(colors))
 const imageModules=import.meta.glob<Record<string,string>>("../data/images-*.json",{import:"default"})
 const imageCache=new Map<number,Promise<Record<string,string>>>()
 export function loadImage(n:number){
+ if(n>offset)return Promise.resolve(artwork(n-offset))
  if(species[n]?.photo)return Promise.resolve(import.meta.env.BASE_URL+"designs/"+n+".webp")
  const asset=regionalImages.get(n)
  if(asset)return asset()
@@ -38,4 +40,4 @@ export function loadImage(n:number){
 
 // N3D-Pixel-Sprites.json is matched by species.key (or national ID) at import time.
 // Use the design ID here so variants never inherit the standard sprite.
-export const spriteUrl=(n:number)=>import.meta.env.BASE_URL+"sprites/"+n+".png"
+export const spriteUrl=(n:number)=>n>offset?artwork(n-offset):import.meta.env.BASE_URL+"sprites/"+n+".png"
