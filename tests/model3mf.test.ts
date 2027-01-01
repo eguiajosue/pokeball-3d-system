@@ -107,3 +107,17 @@ test("Bambu faces without an object assignment inherit F1 alongside painted face
   }))
   assert.deepEqual([...result.filaments.keys()],[1,2])
 })
+
+test("Rust archive reader preserves geometry and rejects damaged 3MF files",async()=>{
+  const {readFileSync}=await import("node:fs")
+  const {archiveReader}=await import("../src/lib/rustArchive.ts")
+  const module=await WebAssembly.compile(readFileSync(new URL("../src/wasm/reader.wasm",import.meta.url)))
+  const read=archiveReader(module)
+  const bytes=zipSync({
+    "3D/3dmodel.model":model(mesh.replace("<triangle ",'<triangle paint_color="8" ')),
+    "Metadata/project_settings.config":strToU8('{"filament_colour":["#ffffff","#ff3030"]}'),
+    "Metadata/plate_1.gcode":strToU8("G1 X20")
+  })
+  assert.deepEqual(parseProject(bytes,read),parseProject(bytes))
+  assert.throws(()=>parseProject(bytes.subarray(0,32),read))
+})

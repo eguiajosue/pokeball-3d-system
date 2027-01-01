@@ -55,29 +55,43 @@ function bambuSettings(settings:Map<string,string>){
 }
 
 // Read only meshes and component references within the archive. Never resolve external resources.
-export function parseProject(bytes:Uint8Array):Project{
+export type EntryReader=(path:string)=>((chunk:Uint8Array,last:boolean)=>void)|undefined
+export type ArchiveReader=(bytes:Uint8Array,open:EntryReader)=>void
+
+function readArchive(bytes:Uint8Array,open:EntryReader){
+  let entries=0
+  const zip=new Unzip(entry=>{
+    limit(++entries<=10000)
+    const write=open(pathOf(entry.name))
+    if(!write)return
+    entry.ondata=(error,chunk,last)=>{
+      if(error)throw error
+      write(chunk,last)
+    }
+    entry.start()
+  })
+  zip.register(UnzipInflate)
+  for(let i=0;i<bytes.length;i+=16384)zip.push(bytes.subarray(i,i+16384),i+16384>=bytes.length)
+}
+
+export function parseProject(bytes:Uint8Array,read:ArchiveReader=readArchive):Project{
   limit(bytes.length<=maxProjectBytes)
   const parts=new Map<string,Part>()
   const builds=new Map<string,Ref[]>()
   const palette=new Map<string,string>()
-  let expanded=0,entries=0,triangles=0,vertices=0,refs=0
+  let expanded=0,triangles=0,vertices=0,refs=0
   const settings=new Map<string,string>()
   let metadataBytes=0
-  const zip=new Unzip(entry=>{
-    limit(++entries<=10000)
-    const path=pathOf(entry.name)
+  read(bytes,path=>{
     if(path==="metadata/project_settings.config"||path==="metadata/model_settings.config"){
       const decoder=new TextDecoder()
       let text=""
-      entry.ondata=(error,chunk,last)=>{
-        if(error)throw error
+      return (chunk,last)=>{
         metadataBytes+=chunk.length
         limit(metadataBytes<=8*1024*1024)
         text+=decoder.decode(chunk,{stream:!last})
         if(last)settings.set(path,text)
       }
-      entry.start()
-      return
     }
     if(!path.endsWith(".model"))return
     check(!builds.has(path))
@@ -174,17 +188,13 @@ export function parseProject(bytes:Uint8Array):Project{
       }
       points=[];faces.clear();sourceVertices=0;part=undefined
     })
-    entry.ondata=(error,chunk,last)=>{
-      if(error)throw error
+    return (chunk,last)=>{
       expanded+=chunk.length
       limit(expanded<=384*1024*1024)
       parser.write(decoder.decode(chunk,{stream:!last}))
       if(last)parser.close()
     }
-    entry.start()
   })
-  zip.register(UnzipInflate)
-  for(let i=0;i<bytes.length;i+=16384)zip.push(bytes.subarray(i,i+16384),i+16384>=bytes.length)
   const items=builds.get("3d/3dmodel.model")??[...builds.values()].find(b=>b.length)
   check(items?.length)
   const {slots,colors}=bambuSettings(settings)

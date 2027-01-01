@@ -51,3 +51,16 @@ En cada modelo puedes importar un proyecto Bambu Studio u OrcaSlicer (.3mf, .gco
 Antes de importar, la cotización utiliza gramos del catálogo y una tasa editable, inicialmente 15 g/h. Los grupos estimados sirven para presupuestar tiempo. La distribución física de piezas se confirma con las placas del laminador. La planificación prioriza placas compatibles, disponibilidad de rollos y primeras terminaciones, conservando cargas AMS cuando es posible. La reserva de material se aplica por placa y color. La entrega incluye montaje después de la última impresión durante los turnos configurados.
 
 El horario inicial es lunes a sábado, de 09:00 a 18:00 en la zona horaria del navegador. Se consideran 10 minutos de preparación por placa, una persona para los arranques y 10 minutos de montaje y empaque por Pokébola. Las impresiones pueden terminar fuera del turno. Se indica cuándo se pueden retirar y, si faltan recursos, qué impide fechar el pedido completo.
+
+### Compilar el lector 3MF en Rust
+
+El visor carga WebAssembly dentro de su worker. Rust abre el ZIP, selecciona las mallas y la configuración del laminador, y descomprime su contenido en bloques. TypeScript interpreta el XML y la pintura. El módulo compilado se distribuye junto con la aplicación para que GitHub Pages pueda servirlo directamente.
+
+Para regenerar el módulo con Rust 1.85.1 desde la raíz del proyecto:
+
+```sh
+rustup target add --toolchain 1.85.1 wasm32-unknown-unknown
+cargo +1.85.1 build --manifest-path rust/reader/Cargo.toml --target wasm32-unknown-unknown --locked --release
+cp rust/reader/target/wasm32-unknown-unknown/release/project_reader.wasm src/wasm/reader.wasm
+npm test
+```
